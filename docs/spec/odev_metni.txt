@@ -1,0 +1,689 @@
+MLP ile sınıflandırma
+Veri analizi, ön işleme, hiperparametre araması ve iç içe çapraz
+doğrulama
+
+Ödev türü: Bireysel deneysel araştırma projesi. Yazılım: Python, PyTorch
+ve scikit-learn. Çalışma ortamı: Google Colab veya Jupyter Notebook.
+
+Teslim: PDF teknik rapor, çalıştırılabilir notebook dosyaları, sonuç
+tabloları ve grafikleri, erişilebilir GitHub depo bağlantısı.
+
+1 Ödevin amacı
+
+Bu projede, gerçek bir ikili sınıflandırma problemi için Çok Katmanlı
+Algılayıcı (Multi-Layer Perceptron, MLP) modelleri kuracaksınız. Ön
+işleme, ağ mimarisi, optimizasyon algoritması (optimizer) ve eğitim
+ayarlarının sonuçları nasıl etkilediğini kontrollü deneylerle araştırın.
+Alternatifleri adil biçimde karşılaştırın, seçimlerinizi iç çapraz
+doğrulamayla gerekçelendirin ve modelin genelleme başarısını bağımsız
+testte ölçün.
+
+-   Keşifsel veri analizi (EDA) ile veriyi tanıyın ve deney hipotezleri
+    oluşturun.
+
+-   Veri sızıntısı oluşturmadan eksik değer tamamlama, ölçekleme,
+    kategorik kodlama ve aykırı değer işlemlerini uygulayın.
+
+-   MLP mimarisini, optimizer türünü, öğrenme oranını (learning rate),
+    düzenlileştirmeyi (regularization) ve eğitim kontrol yöntemlerini
+    karşılaştırın.
+
+-   En az 6 manuel konfigürasyonu ve 6 otomatik konfigürasyonu aynı iç
+    içe çapraz doğrulama (nested CV) düzeninde değerlendirin.
+    Konfigürasyon, birlikte denenen hiperparametre ayarlarıdır.
+
+-   ROC ve Precision–Recall eğrilerini, karışıklık matrisini (confusion
+    matrix), duyarlılık ve özgüllüğü, ortalama ± standart sapma
+    sonuçlarını bilimsel biçimde raporlayın.
+
+Yöntem ve hiperparametre karşılaştırmalarını, tüm performans
+metriklerini ve görsel sonuçları Bölüm 16’daki rapor düzenine göre
+sunun.
+
+2 Veri seti ve kullanım kuralları
+
+UCI Bank Marketing veri setinden yalnızca bank-additional.csv dosyasını
+kullanın. Bu dosyada 4.119 gözlem, 20 girdi özelliği ve bir ikili hedef
+değişken vardır. Dosyayı daha büyük bank-additional-full.csv sürümüyle
+birleştirmeyin.
+
+Kaynak: https://archive.ics.uci.edu/dataset/222/bank+marketing
+DOI: 10.24432/C5K306
+
+-   Hedef değişken y için “yes” pozitif sınıftır (1); “no” negatif
+    sınıftır (0).
+
+-   duration değişkenini bütün modellerden çıkarın. Görüşme başlamadan
+    önce bilinmediği için bu karar, model performansına bakılmadan
+    verilmiştir.
+
+-   unknown kategorilerini otomatik olarak NaN kabul etmeyin. Bunları
+    ayrı kategori olarak tutma veya ilgili eğitim katında eksik değer
+    tamamlama seçeneklerini değerlendirin.
+
+-   pdays = 999, daha önce temas kurulmadığını belirtir. Bu değeri
+    sıradan bir aykırı değer sayıp otomatik olarak silmeyin.
+
+-   Aynı müşterinin tekrarlarını belirleyecek kimlik bilgisi yoktur. Bu
+    nedenle rastgele bölme, farklı zamanlara veya farklı kişilere
+    genellemeyi kanıtlamaz. Bu sınırlamayı raporda açıklayın.
+
+3 Seed ve bağımsız testin ayrılması
+
+Temel seed = öğrenci numaranızın son beş hanesi + 2026. Python, NumPy,
+PyTorch ve veri bölme işlemleri için kullanacağınız alt seed’leri bu
+değerden deterministik biçimde türetin; aynı temel seed ile aynı alt
+seed’ler oluşmalıdır. Bu değerleri raporlayın.
+
+  ------------------------------------------------------------------------
+  Veri grubu        Oran   Ne için kullanılır
+  ----------------- ------ -----------------------------------------------
+  Geliştirme kümesi %80    EDA, nested CV, manuel ve otomatik
+  Development              hiperparametre araması, nihai eğitim
+
+  Bağımsız test     %20    Yalnızca seçimler tamamlanıp tahminler
+  Independent Test         kilitlendikten sonraki son değerlendirme
+  ------------------------------------------------------------------------
+
+-   Önce değişken adlarını, veri tiplerini ve hedef etiketlerin doğru
+    okunduğunu kontrol edin. Ardından sınıf oranlarını koruyan
+    stratified train/test split uygulayın.
+
+-   Bağımsız testi EDA karşılaştırması, scaler veya imputer öğrenimi
+    (fit), hiperparametre seçimi ya da karar eşiği optimizasyonu için
+    kullanmayın.
+
+-   Seçilen orijinal satır indekslerini ve sınıf oranlarını
+    dataset_split.csv dosyasına kaydedin.
+
+-   Tamamen aynı kayıtları inceleyin. Varsa, yaptığınız kontrolü ve bu
+    kayıtları veri bölünmelerinde nasıl yönettiğinizi açıklayın.
+
+4 Keşifsel veri analizi
+
+EDA’yı yalnızca geliştirme kümesinde yapın. Amaç, veri kalitesini
+anlamak ve teste bakmadan aday analizler tasarlamaktır. Tüm geliştirme
+kümesinde hedefle ilişkisine göre özellik seçip aynı verideki dış CV
+sonuçlarını tarafsız sonuçlar olarak sunmayın.
+
+-   Özellik sayısını, veri türlerini, benzersiz değer sayılarını, kopya
+    kayıtları ve eksik ya da özel kodlu değerleri inceleyin.
+
+-   Pozitif ve negatif sınıfların sayılarını ve yüzdelerini verin. Sınıf
+    dengesizliğinin metrik seçimini nasıl etkilediğini tartışın.
+
+-   Sayısal özellikler için ortalama, medyan, standart sapma (SD),
+    çeyrekler açıklığı (IQR), minimum ve maksimum değerleri verin.
+    Histogram ve kutu grafikleri (boxplot) hazırlayın.
+
+-   Kategorik özellikler için frekans tabloları ve uygun sayıda çubuk
+    grafik hazırlayın. “unknown” kodlarını inceleyin.
+
+-   Sayısal özelliklerin korelasyon matrisini oluşturun. Seçtiğiniz
+    özellikleri hedef sınıflara göre betimsel olarak karşılaştırın.
+
+-   Aykırı değerleri IQR veya yüzdelik yaklaşımıyla işaretleyin.
+    Doğrudan silmek yerine kırpma (clipping) ya da gerekçeli olarak
+    yalnızca eğitim alt kümesinden çıkarma seçenekleri önerin.
+
+-   EDA bulgularından hareketle ön işleme ve MLP hiperparametreleri
+    hakkında en az üç test edilebilir deney hipotezi yazın.
+
+Model seçimi sınırı: Hedefle ilişkiye bakarak özellik elemek, denetimli
+özellik seçmek veya eksik değer tamamlama stratejisi belirlemek model
+seçimi sayılır. Böyle bir kararı değerlendirecekseniz, kararı her dış
+eğitim kümesinin (outer train) içinde, iç CV ile yeniden alın.
+
+5 Deneylerin izlenecek sırası
+
+Aşağıdaki sıra zorunludur. İç CV, konfigürasyon seçmek içindir. Dış
+CV’nin değerlendirme bölümü bu seçimden ayrı tutulur. Bağımsız testi,
+bütün geliştirme kararları bittikten sonra tek bir son değerlendirme
+aşamasında kullanın.
+
+1. Ham veriyi, veri sözlüğünü ve duration değişkenini çıkarma kararını
+sabitleyin.
+
+2. Veriyi stratified biçimde %80 geliştirme ve %20 saklı test olarak
+ayırın.
+
+3. Geliştirme kümesinde EDA yapın; hipotezleri ve arama uzayını önceden
+belirleyin.
+
+4. Üç katlı dış stratified CV kurun. Her katta dış eğitim ve dış
+değerlendirme kümelerini ayırın.
+
+5. Her dış eğitim kümesinde üç katlı iç CV kurun. 6 manuel ve 6 otomatik
+adayı iki ayrı arama olarak değerlendirin.
+
+6. İç eğitim verisinden erken durdurma izleme kümesini ayırın. Ön
+işlemeyi ilgili fit alt kümesinde öğrenin; MLP’yi eğitim kontrol
+kurallarıyla eğitin.
+
+7. İç doğrulamada AP ile aday seçin. Dış değerlendirmeyi yalnızca
+performans ölçmek için kullanın.
+
+8. Her yöntemin dış kat sonuçlarını ayrı ayrı ortalama ± SD biçiminde
+özetleyin.
+
+9. Tüm geliştirme kümesinde iç CV’yi yeniden çalıştırın; nihai
+konfigürasyonu seçip eğitin.
+
+10. Test tahminlerini kilitleyin. Test metriklerini yalnızca bundan
+sonra hesaplayın.
+
+11. Teknik raporu, grafikleri, kodları ve GitHub kayıtlarını hazırlayın.
+
+[Geliştirme ve bağımsız test ayrımı; geliştirme kümesinde aynı dış ve iç
+katları kullanan, ayrı kazanan seçen manuel ve otomatik aramalar.]
+
+Şekil 1 Veri bölünmesi ve iki arama yönteminin dış CV ile
+değerlendirilmesi. Manuel ve otomatik arama ayrı adaylar seçer; aynı
+veri bölünmelerini kullanır. Referans modeller de aynı dış katlarda
+değerlendirilir.
+
+İç döngüde üç farklı veri görevi vardır. İç eğitim (inner training) iki
+alt kümeye ayrılır: fit ve erken durdurma izleme (early-stop monitor).
+Ön işleme parametreleri fit bölümünde öğrenilir ve MLP ağırlıkları
+burada güncellenir. İzleme bölümü, erken durdurmayı ve öğrenme oranı
+zamanlayıcısını (scheduler) yönetir. Bunlardan ayrı olan iç CV doğrulama
+katında (inner validation), adayın AP skoru hesaplanır. Dış
+değerlendirme ve test verileri bu işler için kullanılmaz.
+
+[Dış eğitimden iç eğitim ve iç doğrulama ayrılır. İç eğitimden fit ve
+yüzde 15 erken durdurma izleme ayrılır. Fit ön işleme ve ağırlık
+öğrenir; izleme BCE kaybıyla eğitim kontrolünü, iç doğrulama AP ile aday
+seçimini sağlar.]
+
+Şekil 2 Bir iç CV katında veri görevleri. %15’lik izleme bölümü iç
+eğitim verisinden ayrılır. Ön işleme yalnızca fit bölümünde öğrenilir;
+diğer bölümlere öğrenilmiş dönüşümler uygulanır. M6’da scheduler kapalı,
+erken durdurma aktiftir.
+
+6 Her eğitim katında ön işleme
+
+-   Sayısal eksikleri medyan ile tamamlayın. Kategorik eksikler için
+    uygun en sık sınıfı kullanma veya “unknown”u ayrı kategori olarak
+    tutma yaklaşımlarını değerlendirin.
+
+-   Sayısal ölçekleme için StandardScaler, MinMaxScaler ve RobustScaler
+    seçeneklerini karşılaştırın.
+
+-   Kategorik özelliklerde OneHotEncoder(handle_unknown="ignore") veya
+    eşdeğer, veri sızıntısı oluşturmayan bir kodlama kullanın.
+
+-   Aykırı değerler için “işlem yok” ve “eğitim katında öğrenilmiş
+    yüzdeliklere göre kırpma” seçeneklerini değerlendirin. Örnek
+    çıkaracaksanız bunu yalnızca ilgili eğitim alt kümesinde yapın ve
+    gerekçelendirin.
+
+-   Medyan, kategori sözlüğü, scaler istatistikleri ve kırpma eşikleri
+    yalnızca MLP ağırlıklarının eğitildiği fit alt kümesinden öğrenilir.
+    Diğer alt kümelere yalnızca bu dönüşümleri uygulayın (transform).
+
+-   Python kodunda Pipeline/ColumnTransformer kullanın veya fit ve
+    transform ayrımını aynı açıklıkla yönetin. Test ve dış değerlendirme
+    skorlarına bakarak ön işleme yöntemi seçmeyin.
+
+Kavramları açıklayın: Normalization ve standardization aynı işlem
+değildir. Örneğin MinMaxScaler değerleri bir aralığa ölçekler;
+StandardScaler z-skoru ölçeklemesi yapar.
+
+7 Referans modeller
+
+-   DummyClassifier: Çoğunluk sınıfı veya önceden sabitlenmiş bir
+    strateji kullanın. Bu model, sınıf dengesizliği karşısında temel
+    karşılaştırma düzeyini verir.
+
+-   LogisticRegression: Sabit bir ön işleme kuralıyla doğrusal referans
+    sınıflandırıcı kurun.
+
+-   Referansları her dış katta yalnızca dış eğitim kümesinde eğitin ve
+    dış değerlendirme kümesinde ölçün. Son aşamada, aynı bağımsız testte
+    nihai MLP ile karşılaştırın.
+
+Referans modeller ana hiperparametre arama bütçesine dahil değildir ve
+MLP’nin yerine kullanılamaz.
+
+8 MLP yapısı ve eğitim kontrolü
+
+MLP’yi PyTorch ile kurun. Çıkış katmanı tek bir logit üretsin. Eğitim
+kaybı için BCEWithLogitsLoss, olasılık üretmek için sigmoid kullanın.
+Gizli katmanlarda temel aktivasyon ReLU’dur. Toplam öğrenilebilir
+parametre sayısını hesaplayın.
+
+[Ön işlenmiş girdiler gizli katmanlardan geçip tek logit üretir. Logit
+gerçek etiketle BCEWithLogitsLoss’a gider; ayrı tahmin yolunda sigmoid
+olasılığı ve karar eşiği sınıfı üretir.]
+
+Şekil 3 Tek logitin eğitim ve tahminde kullanımı. Logit, eğitimde
+BCEWithLogitsLoss’a verilir. Olasılık için sigmoid uygulanır; sınıf
+tahmini karar eşiğiyle elde edilir. Gizli katman yapısı denenen
+konfigürasyona göre değişir.
+
+  -----------------------------------------------------------------------
+  Bileşen            Ayar veya kural
+  ------------------ ----------------------------------------------------
+  En fazla epoch     150. En iyi epoch’u ve eğitimin durduğu epoch’u
+                     kaydedin.
+
+  Optimizer          SGD + Momentum, Adam ve AdamW karşılaştırılır.
+
+  Erken durdurma     Aktif; patience = 15. En iyi ağırlıkları geri
+                     yükleyin.
+
+  Erken durdurma     İç eğitim verisinden %15 stratified izleme alt
+  verisi             kümesi ayırın.
+
+  LR scheduler       ReduceLROnPlateau; factor = 0.5, patience = 5,
+                     min_lr = 1e-5. M6’da kapalıdır.
+
+  Eğitim kontrol     İzleme alt kümesindeki BCE kaybı; mode = min.
+  metriği            
+
+  Hiperparametre     İç CV average_precision_score, yani AP.
+  seçimi             
+
+  Karar eşiği        Varsayılan 0.50. İsteğe bağlı eşik araması yalnızca
+                     iç CV’de yapılır.
+  -----------------------------------------------------------------------
+
+Her epoch sonunda scheduler’ı, erken durdurma izleme kümesinin BCE
+kaybıyla güncelleyin. Erken durdurma ve öğrenme oranını azaltma aynı
+izleme kümesini kullanır; iç CV’nin değerlendirme katını kullanmaz.
+Raporda bu ayrımı açıkça yazın: eğitimi kontrol eden metrik BCE kaybı,
+hiperparametre seçen birincil metrik AP’dir.
+
+Eğitim kaybını, izleme doğrulama kaybını, her epoch’taki öğrenme
+oranını, en iyi epoch’u, toplam eğitim süresini ve yakınsama/uyarı
+kayıtlarını CSV olarak saklayın. Bütün konfigürasyonlarda belirlenen
+seed politikasını uygulayın.
+
+9 Zorunlu manuel hiperparametre araması
+
+Hipotezlere dayanan en az 6 manuel konfigürasyonu karşılaştırın.
+Aşağıdaki M1–M6 adayları zorunludur. Konfigürasyonları dış CV
+sonuçlarını görmeden önce belirleyip GitHub deposuna kaydedin. Mümkün
+olduğunda, bir karşılaştırmada yalnızca tek bir faktörü değiştirin.
+
+  ------------------------------------------------------------------------
+  Kod   Adayın ayarları                                 Karşılaştırılan
+                                                        etki
+  ----- ----------------------------------------------- ------------------
+  M1    AdamW; hidden layers = (32,); StandardScaler;   Temel
+        LR = 0.001; WD = 1e-4; scheduler açık           konfigürasyon
+
+  M2    M1 ile aynı; yalnızca optimizer = Adam          Optimizer
+
+  M3    M1 ile aynı; yalnızca optimizer = SGD +         Optimizer
+        Momentum (0.9)                                  
+
+  M4    M1 ile aynı; yalnızca scaler = MinMaxScaler     Ölçekleme
+
+  M5    M1 ile aynı; yalnızca hidden layers = (64,32)   Mimari
+
+  M6    M1 ile aynı; yalnızca scheduler kapalı          Öğrenme oranının
+                                                        azaltılması
+  ------------------------------------------------------------------------
+
+Ortak ayarlar: batch size = 64, dropout = 0, activation = ReLU, weight
+decay (WD) = 1e-4; erken durdurma aktif. M1–M6 arasında tabloda
+belirtilenler dışında değişiklik yapmayın. Aynı öğrenme oranıyla SGD’nin
+daha yavaş yakınsayabileceğini tartışın. Otomatik aramada SGD için daha
+geniş öğrenme oranı aralığı kullanılacaktır.
+
+M1–M6’yı birer kez çalıştırmak yeterli değildir. Her dış eğitim
+kümesinde bu altı adayı üç iç CV katının her birinde eğitin. İç CV
+ortalama AP değerlerine göre manuel adayı seçin ve seçilen adayı dış
+eğitim kümesinde yeniden eğitin.
+
+10 Zorunlu otomatik hiperparametre araması
+
+PyTorch için tekrarlanabilir Random Search uygulayın. scikit-learn
+ParameterSampler veya aynı davranışı sağlayan açık bir örnekleme
+algoritması kullanabilirsiniz. Otomatik aramanın toplam bütçesi 6
+konfigürasyondur.
+
+  -----------------------------------------------------------------------
+  Hiperparametre        Arama seçenekleri
+  --------------------- -------------------------------------------------
+  Optimizer             SGD + Momentum, Adam, AdamW. Her biri için tam 2
+                        aday.
+
+  Gizli katmanlar       (16,), (32,), (64,), (64,32), (128,64)
+
+  Aktivasyon            ReLU veya tanh
+
+  Başlangıç öğrenme     Adam/AdamW: 1e-4–1e-2; SGD: 1e-3–1e-1. Log
+  oranı                 ölçekte örnekleyin.
+
+  Weight decay          0, 1e-5, 1e-4, 1e-3
+
+  Batch size            32, 64, 128
+
+  Scaler                StandardScaler, MinMaxScaler, RobustScaler
+
+  Dropout               0.0 veya 0.2
+
+  Aykırı değer kırpma   Yok veya eğitim katında öğrenilmiş kırpma
+  -----------------------------------------------------------------------
+
+-   Her optimizer için 2 rastgele aday üretin. Bütün adayları nested CV
+    başlamadan ve dış sonuçlar görülmeden sabitleyip kaydedin.
+
+-   Manuel ve otomatik aramada aynı dış ve iç veri bölünmelerini, aynı
+    birincil metriği ve aynı 150 epoch üst sınırını kullanın.
+
+-   Her adayın iç CV ortalama AP değerini, SD’sini, süresini, en iyi
+    epoch’unu ve temel hiperparametrelerini raporlayın.
+
+-   Arama bütçesindeki eşitlik aday sayısına ilişkindir. Optimizer’ların
+    eğitim sürelerini ayrıca raporlayın.
+
+-   Optuna, Bayesian Optimization veya Grid Search isteğe bağlı ek
+    çalışma olabilir. Bunlar iki zorunlu aramanın yerine geçmez.
+
+11 Nested CV ve deney bütçesi
+
+Dış ve iç CV için StratifiedKFold(n_splits=3, shuffle=True,
+random_state=...) kullanın. Her dış eğitim kümesinde, altı manuel aday
+ile altı otomatik adayı aynı iç katlarda, iki ayrı arama olarak
+değerlendirin. Her aramadan bir aday seçin. İki adayı dış eğitim
+kümesinde ayrı ayrı yeniden eğitin ve her birini dış değerlendirme
+kümesinde bir kez ölçün.
+
+  -----------------------------------------------------------------------
+  İşlem                                           Eğitim sayısı
+  ----------------------------------------------- -----------------------
+  3 dış kat × 3 iç kat × (6 manuel + 6 otomatik)  108 iç CV eğitimi
+
+  Her dış katta seçilen iki yöntemin yeniden      6 dış kat yeniden
+  eğitimi                                         eğitimi
+
+  Tüm geliştirme kümesinde 3 iç kat × 12 aday     36 nihai seçim eğitimi
+
+  Nihai eğitimler ve farklı seed kontrolü         Ek eğitimler; ayrı
+                                                  kaydedilir
+  -----------------------------------------------------------------------
+
+Dış değerlendirme skorlarına bakarak manuel adayları sonradan
+değiştirmeyin. Dış sonuçlar, arama yöntemlerinin genelleme performansını
+gösterir. Nihai arama yöntemini, tüm geliştirme kümesindeki yeni iç CV
+ile seçin. Dış sonuçlara bakarak yöntem seçerseniz, aynı dış sonuçları
+bu seçim için tarafsız bir son doğrulama olarak sunamazsınız.
+
+Birincil metrik Average Precision (AP) olacaktır. Ayrıca ROC-AUC,
+Accuracy, Precision, Sensitivity (Recall), Specificity, F1, Balanced
+Accuracy ve işlem süresini hesaplayın. AP ile trapez yöntemiyle
+hesaplanan PR-AUC’yi aynı adla sunmayın.
+
+Her arama yöntemi ve referans model için üç dış katın sonuçlarını
+ortalama ± örnek standart sapma (Mean ± SD, n = 3) biçiminde verin.
+Katlar bağımsız tekrarlar değildir. SD’yi güven aralığı olarak
+yorumlamayın; üç katın belirsizliği sınırlı ölçüde temsil ettiğini
+açıklayın.
+
+12 Nihai seçim ve bağımsız test
+
+1. Tüm geliştirme kümesinde her iki arama yöntemini üç katlı iç CV ile
+yeniden çalıştırın. Önceden tanımladığınız kurala göre, en yüksek iç CV
+ortalama AP değerini veren nihai birincil yöntemi seçin.
+
+2. Seçilen konfigürasyonu, geliştirme verisinden ayrılan bir erken
+durdurma izleme alt kümesiyle eğitin. Bu aşamada test etiketlerine
+erişmeyin.
+
+3. Mimariyi, optimizer’ı, scaler’ı, imputer’ı, kırpma ayarlarını,
+seed’i, epoch’u, öğrenilmiş dönüşüm istatistiklerini ve karar eşiğini
+saklayın.
+
+4. Kararlılığı incelemek için nihai konfigürasyonu, birincil seed dahil
+önceden belirlenmiş toplam üç farklı ağırlık başlangıç seed’iyle eğitin.
+Her modelin ve ön işlemenin durumunu test etiketleri okunmadan kaydedin.
+
+5. Ana model ve seed’i önceden ilan edin. Üç modelin test olasılıklarını
+ve sınıf tahminlerini, etiket sütunu içermeyen
+test_predictions_locked.csv dosyasına yazın. Dosyayı GitHub’a ayrı bir
+commit ile yükleyin.
+
+6. Yalnızca bu commit’ten sonra test etiketleriyle metrikleri
+hesaplayın. Üç seed’in test sonuçlarını ayrıca betimsel ortalama ± SD
+ile sunun. En iyi test seed’ini ana sonuç seçmeyin. Test sonuçlarına
+bakarak modeli, eşiği veya ön işlemeyi değiştirmeyin.
+
+[Tüm geliştirme verisinde tekrar iç CV ve seçim, üç başlangıç seed’iyle
+eğitim ve durumların kaydı, etiketsiz test tahminleri, ayrı GitHub
+commit’i, ardından test etiketleriyle metrik hesaplama.]
+
+Şekil 4 Nihai seçimden test ölçümüne sıra. Üç başlangıç seed’i birincil
+seed’i içerir. Nihai konfigürasyon, kod sürümü ve etiketsiz tahminler
+ayrı commit ile kaydedildikten sonra test metrikleri hesaplanır.
+
+Ana test raporunda MLP ve Logistic Regression için karışıklık matrisi,
+ROC ve Precision–Recall eğrileri bulunsun. Accuracy, Precision,
+Sensitivity, Specificity, F1, Balanced Accuracy, ROC-AUC ve AP
+skorlarını verin. Varsayılan eşik 0.50’dir. Alternatif eşik seçerseniz,
+bunu yalnızca geliştirme kümesinin iç CV tahminleriyle belirleyin.
+
+13 Güven aralıkları ve hata analizi
+
+-   Birincil test modelinin ROC-AUC, AP ve F1 değerleri için en az 1.000
+    tekrarlı bootstrap ile %95 yüzdelik güven aralığı oluşturun. Her
+    yeniden örneklemede iki sınıfın da bulunduğunu kontrol edin.
+
+-   False Positive ve False Negative örneklerinin sayılarını, sınıf
+    dağılımını ve olası hata nedenlerini inceleyin.
+
+-   Dış CV sonuçlarını, geliştirme kümesindeki iç CV seçimini ve
+    bağımsız test sonuçlarını ayrı yorumlayın. Fark varsa olası
+    nedenleri tartışın.
+
+-   MLP’nin yakınsamasını, gereksiz karmaşıklığı, sınıf dengesizliğini,
+    optimizer davranışlarını, dengesiz örneklemi ve küçük test kümesinin
+    sınırlamalarını raporlayın.
+
+-   Brier score, calibration curve, threshold sensitivity ve yalnızca
+    eğitime özgü class-weight deneyleri isteğe bağlı ek analizlerdir.
+    Bunları test verisiyle optimize etmeyin.
+
+14 Zorunlu tablolar ve grafikler
+
+Tablolar
+
+-   Veri seti, sınıf dağılımı, eksik ve özel kodlu değerler, tanımlayıcı
+    istatistikler.
+
+-   Manuel M1–M6 adayları: parametreler, iç CV ortalama AP ± SD ve süre.
+
+-   Otomatik R1–R6 adayları: parametreler, iç CV ortalama AP ± SD ve
+    süre.
+
+-   Manuel arama, otomatik arama ve referans modellerin her dış kattaki
+    sonuçları.
+
+-   Dış CV ortalama ± SD özeti: en az AP, ROC-AUC, F1, Sensitivity,
+    Specificity ve Balanced Accuracy.
+
+-   Bağımsız test metrikleri ve bootstrap %95 güven aralıkları.
+
+-   Üç başlangıç seed’inin ayrı test sonuçları ve ortalama ± SD özeti.
+
+Şekiller
+
+-   Veri bölünmesi ve nested CV akış şeması.
+
+-   EDA grafikleri: sınıf dağılımı, seçilmiş sayısal dağılımlar ve
+    boxplot, korelasyon matrisi.
+
+-   MLP mimari şeması ve öğrenilebilir parametre sayısının açıklaması.
+
+-   Eğitim ve erken durdurma izleme kayıpları; epoch bazında öğrenme
+    oranı.
+
+-   Manuel ve otomatik arama sonuçlarının karşılaştırmalı grafiği.
+
+-   MLP ve Logistic Regression için bağımsız test karışıklık matrisleri.
+
+-   MLP ve referans model için ROC ve Precision–Recall eğrileri.
+
+Bütün sayısal tabloları ve şekilleri kodla üretin. Her birini rapor
+metninde adı ve numarasıyla yorumlayın. Uydurma, elle değiştirilmiş veya
+hangi deney koşuluna ait olduğu belirtilmemiş performans değerleri kabul
+edilmez.
+
+15 Kod ve GitHub teslimi
+
+Python kodları Google Colab veya Jupyter Notebook üzerinde baştan sona
+çalışabilmelidir. Her öğrencinin kendi GitHub deposu olmalıdır. Depo
+bağlantısını ve PDF raporu ayrıca ders teslim sistemine gönderin.
+
+  -------------------------------------------------------------------------
+  Dosya veya klasör     Asgari içerik
+  --------------------- ---------------------------------------------------
+  README.md             İndirme, kurulum, çalıştırma sırası, seed, sistem
+                        ve kütüphane sürümleri
+
+  requirements.txt      Python paketleri ve sürümleri
+
+  01_eda.ipynb          Yalnızca geliştirme kümesinde EDA ve grafikler
+
+  02_nested_cv.ipynb    Her katın kendi ön işlemesi, manuel ve otomatik
+                        arama, nested CV
+
+  03_final_test.ipynb   Kilitli tahminler, metrikler, bootstrap ve
+                        grafikler
+
+  configs/              Arama uzayı, 6 manuel ve 6 otomatik aday, eğitim
+                        ayarları
+
+  results/              Veri bölünmesi, deneyler, kat sonuçları, tahminler
+                        ve nihai metrikler; CSV/JSON
+
+  figures/              Raporda kullanılan ve kodla üretilen grafikler
+
+  report.pdf            Bilimsel teknik rapor
+  -------------------------------------------------------------------------
+
+Önerilen ana çıktı dosyaları: dataset_split.csv,
+manual_search_results.csv, random_search_results.csv,
+outer_cv_results.csv, final_hyperparameters.json,
+test_predictions_locked.csv, test_metrics.csv ve
+seed_stability_results.csv. Ham veriyi GitHub’a yüklemeniz gerekmez;
+resmî indirme bağlantısını ve uygun atfı verin.
+
+Test etiketleriyle ölçüm yapmadan önce nihai konfigürasyonu, kod
+sürümünü ve etiket içermeyen test tahminlerini ayrı bir commit’te
+saklayın. Veri seti kamusal olduğu için bu kayıt kör test garantisi
+vermez; deneyin zaman sırasını gösterir.
+
+16 Proje raporunun hazırlanması
+
+Raporu Türkçe yazın. Kapak, kaynakça ve ekler dışında 8–12 sayfa
+önerilir. Rapor, bilimsel araştırma düzeninde olmalıdır; yalnızca kod
+görüntülerinden veya çıktılardan oluşmamalıdır.
+
+1. Özet ve araştırma sorusu: Problemi, veri setini, yaklaşımı ve temel
+bulguları kısaca açıklayın.
+
+2. Giriş: MLP’yi, hiperparametre optimizasyonunu, sınıf dengesizliğini
+ve deneysel çalışmanın amacını açıklayın.
+
+3. Veri seti ve EDA: Geliştirme/test ayrımını, tanımlayıcı
+istatistikleri, sınıf dağılımını, özel kodları ve hipotezleri verin.
+
+4. Yöntem: MLP mimarisini, optimizer’ı, erken durdurmayı, scheduler’ı,
+kat içi ön işlemeyi, seed ve nested CV protokolünü akış şemasıyla
+açıklayın.
+
+5. Deneyler: M1–M6 manuel ve R1–R6 otomatik adaylarını, kontrol edilen
+değişkenleri, arama uzaylarını, süreleri ve iç CV sonuçlarını verin.
+
+6. Nested CV bulguları: Dış katların ham sonuçlarını ve ortalama ± SD
+özetlerini sunun. Arama yöntemlerini ve referansları adil biçimde
+karşılaştırın.
+
+7. Bağımsız test: Nihai kilitli modeli, karışıklık matrislerini, ROC/PR
+eğrilerini, test metriklerini, %95 bootstrap güven aralıklarını ve seed
+kararlılığını sunun.
+
+8. Tartışma: Hiperparametre etkilerini, genellemeyi, optimizer
+farklarını, aşırı öğrenmeyi (overfitting), sınırlamaları ve hata
+analizini ele alın.
+
+9. Sonuç ve kaynakça: Kanıta dayalı bulguları ve sınırlamaları
+özetleyin. UCI, scikit-learn ve PyTorch belgelerine uygun atıflar verin.
+
+Projenin amacı, bilimsel olarak gerekçelendirilebilen ve tekrar
+edilebilen bir model seçme ve değerlendirme süreci kurmaktır.
+
+17 Temel akademik kurallar
+
+-   Ödevi bireysel hazırlayın. Önceden eğitilmiş modeller veya AutoML
+    ile tek komutta üretilmiş nihai modeller kullanmayın.
+
+-   MLP’nin eğitim ve optimizasyon döngüsünü PyTorch ile yazın. Kodun
+    dış CV katlarını doğru uyguladığını gösterin.
+
+-   Önceden belirlenen 6 manuel deney ve 6 otomatik aday konfigürasyonu
+    zorunludur.
+
+-   Test etiketlerini model, parametre, epoch veya eşik seçmek için
+    kullanmayın.
+
+-   Ön işleme fit işlemlerini yalnızca ilgili eğitim alt kümesinde
+    yapın. Dış değerlendirme ve testte fit yapmayın.
+
+-   Başarısız veya uyarı veren eğitimleri, sabit seed’leri, donanımı ve
+    süreleri raporlayın.
+
+-   Deneyler, parametreler, dosyalar ve rapor sonuçları birbiriyle
+    tutarlı olmalıdır. En yüksek test skoru notlandırmadaki tek başarı
+    ölçütü değildir.
+
+18 Değerlendirme rubriği
+
+  -----------------------------------------------------------------------
+  Değerlendirilen bileşen                                         Puan
+  --------------------------------------------------------------- -------
+  Veri seti, seed ve bölünme, bilimsel EDA, testin ayrı tutulması 15
+
+  Kat içi ön işleme, veri sızıntısının önlenmesi, referans        15
+  modeller                                                        
+
+  MLP tasarımı, SGD/Adam/AdamW, erken durdurma ve LR scheduler    15
+
+  6 manuel ve 6 otomatik hiperparametre deneyi, adil ve kontrollü 20
+  karşılaştırma                                                   
+
+  Nested CV, dış kat sonuçları, ortalama ± SD, seçim gerekçesi    15
+
+  Bağımsız test, ROC/PR, karışıklık matrisi, bootstrap güven      10
+  aralıkları, hata analizi                                        
+
+  Teknik rapor, zorunlu tablolar ve şekiller, Colab/Jupyter ve    10
+  GitHub                                                          
+
+  Toplam                                                          100
+  -----------------------------------------------------------------------
+
+Notlandırma ilkesi: Doğru deney tasarımı, veri sızıntısının önlenmesi,
+hipotezlere dayanan manuel arama, otomatik aramayla adil karşılaştırma
+ve gerçek sonuçlarla hazırlanan bilimsel rapor esastır. Düşük test
+hatası tek başına yeterli değildir.
+
+19 Kaynaklar ve uygulama belgeleri
+
+1. Moro, S., Rita, P. ve Cortez, P. (2014). Bank Marketing. UCI Machine
+Learning Repository.
+https://doi.org/10.24432/C5K306
+
+2. scikit-learn. Common pitfalls and recommended practices: Data leakage
+and pipeline.
+https://scikit-learn.org/stable/common_pitfalls.html
+
+3. PyTorch. ReduceLROnPlateau documentation.
+https://docs.pytorch.org/docs/stable/generated/torch.optim.lr_scheduler.ReduceLROnPlateau.html
+
+4. scikit-learn. Cross-validation, model selection and classification
+metrics official documentation.
+https://scikit-learn.org/stable/
