@@ -37,7 +37,7 @@ pip install -r requirements.txt
 ```
 
 ```bash
-pytest -q                                              # 50 birim/entegrasyon testi
+pytest -q                                              # 55 birim/entegrasyon testi
 python -m ysa.search                                   # (gerekirse) configs/ JSON'larını yeniden üretir
 python scripts/run_notebooks.py notebooks/01_eda.ipynb notebooks/02_nested_cv.ipynb notebooks/03_final_test.ipynb
 python report/build_report.py && soffice --headless --convert-to pdf report/rapor.docx && mv rapor.pdf report.pdf
