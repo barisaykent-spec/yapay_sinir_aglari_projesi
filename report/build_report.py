@@ -21,6 +21,8 @@ from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.shared import Cm, Pt, RGBColor
 
+from turkish import ek
+
 ROOT = Path(__file__).resolve().parents[1]
 R, F = ROOT / "results", ROOT / "figures"
 OUT = ROOT / "report" / "rapor.docx"
@@ -358,7 +360,7 @@ P("MLP, doğrusal katmanlar ile doğrusal olmayan aktivasyonların ardışık bi
   "dropout ve ön işleme seçimleri. Hiperparametre optimizasyonu bu seçimleri veriyle yapar; ancak seçim ve "
   "performans ölçümü aynı veride yapılırsa skor iyimser yanlı olur. Nested CV bu iki işi ayırır: iç CV aday "
   "seçer, dış CV seçme yönteminin kendisinin genelleme performansını ölçer.")
-P(f"Veri setinde pozitif sınıf oranı yaklaşık {pct(pos_dev)}'dir. Bu dengesizlikte her örneğe 'hayır' diyen bir "
+P(f"Veri setinde pozitif sınıf oranı yaklaşık {ek(pct(pos_dev), 'dir')}. Bu dengesizlikte her örneğe 'hayır' diyen bir "
   f"model {pct(1 - pos_dev)} doğruluk elde eder; bu nedenle doğruluk yerine pozitif sınıfa odaklanan AP birincil "
   f"seçim metriği olarak kullanılmıştır. AP, scikit-learn average_precision_score ile hesaplanan adım "
   f"fonksiyonu toplamıdır ve trapez yöntemiyle hesaplanan PR-AUC ile aynı şey değildir. Çalışmanın amacı en "
@@ -390,7 +392,7 @@ P(f"Ham dosyada gerçek eksik değer (NaN) yoktur; eksiklik özel kodlarla temsi
   f"Kategoriklerde 'unknown' en çok default sütununda görülür ({pct(special.loc['default','pct_unknown']/100)}); "
   f"bu değer otomatik olarak NaN sayılmamış, ayrı kategori olarak tutulmuştur. Bu kural plan aşamasında, hedefe "
   f"bakılmadan sabitlenmiştir. pdays = 999 ('daha önce temas yok') geliştirme satırlarının "
-  f"{pct(special.loc['pdays','pct_999']/100)}'ında görülür; silinmemiş, pdays_never göstergesine dönüştürülmüş, "
+  f"{ek(pct(special.loc['pdays','pct_999']/100), 'inde')} görülür; silinmemiş, pdays_never göstergesine dönüştürülmüş, "
   f"pdays ise 999 yerine eksik kabul edilip kat içinde medyanla tamamlanmıştır.")
 sp = special.reset_index()
 sp = sp[(sp.n_unknown > 0) | (sp.n_999 > 0)]
@@ -399,7 +401,7 @@ table("special", "Geliştirme kümesinde özel kodlu değerler (eda_special_code
                     "'unknown' (%)": sp.pct_unknown.map(lambda v: f(v, 1)),
                     "999 (n)": sp.n_999.map(f), "999 (%)": sp.pct_999.map(lambda v: f(v, 1))}),
       widths=[3, 3, 3, 2.5, 2.5])
-P(f"Sınıf dağılımı {label('s','eda1')}'in sol panelinde verilmiştir: {f(int(cls.n[0]))} negatif "
+P(f"Sınıf dağılımı {ek(label('s','eda1'), 'in')} sol panelinde verilmiştir: {f(int(cls.n[0]))} negatif "
   f"({pct(cls.pct[0]/100)}) ve {f(int(cls.n[1]))} pozitif ({pct(cls.pct[1]/100)}). Dengesizlik nedeniyle AP'nin "
   f"şans düzeyi prevalansa (≈ {f(pos_dev, 2)}) eşittir; Dummy modelin AP'si bu değeri doğrular. "
   f"{label('t','num')} sayısal özelliklerin tanımlayıcı istatistiklerini verir. campaign sağa çarpıktır (medyan "
@@ -419,8 +421,8 @@ table("num", "Sayısal özelliklerin tanımlayıcı istatistikleri, geliştirme 
 c1, c2 = top_corr[0]
 P(f"Korelasyon matrisi ({label('s','eda2')}) makroekonomik değişkenlerin güçlü biçimde ilişkili olduğunu gösterir "
   f"(ör. {c1}–{c2}: r = {f(corr.loc[c1, c2], 2)}). Sınıflara göre karşılaştırmada pozitiflerde euribor3m medyanı "
-  f"{f(nbc.loc['euribor3m','median_y1'],2)}, negatiflerde {f(nbc.loc['euribor3m','median_y0'],2)}'dir; önceki "
-  f"kampanyası başarılı olanlarda (poutcome = success) pozitif oranı {pct(p_succ, 0)}'dir. default = unknown "
+  f"{f(nbc.loc['euribor3m','median_y1'],2)}, negatiflerde {ek(f(nbc.loc['euribor3m','median_y0'],2), 'dir')}; önceki "
+  f"kampanyası başarılı olanlarda (poutcome = success) pozitif oranı {ek(pct(p_succ, 0), 'dir')}. default = unknown "
   f"grubunun pozitif oranı ({pct(p_def_unk, 1)}) 'no' grubundan ({pct(p_def_no, 1)}) düşüktür; bu, unknown'un "
   f"bilgi taşıdığını ve ayrı kategori olarak tutulmasının makul olduğunu düşündürür. Hedefle ilişkiye göre "
   f"özellik elenmemiştir; böyle bir karar model seçimi sayılır ve dış CV tahminlerini yanlı kılar.")
@@ -453,7 +455,7 @@ table("seeds", "Seed tablosu (configs/training.json).",
                     "Seed": [SEEDS["python"], SEEDS["split"], SEEDS["outer_cv"], SEEDS["inner_cv"],
                              SEEDS["random_search"], SEEDS["monitor"], SEEDS["bootstrap"],
                              ", ".join(map(str, SEEDS["final_init"]))]}), widths=[8, 5])
-P(f"Protokol {label('s','flow')}'te gösterilmiştir. Geliştirme kümesinde StratifiedKFold(n_splits=3, shuffle=True) "
+P(f"Protokol {ek(label('s','flow'), 'de')} gösterilmiştir. Geliştirme kümesinde StratifiedKFold(n_splits=3, shuffle=True) "
   f"ile üç dış kat kurulur. Her dış eğitim kümesinde aynı seed'le üç iç kat kurulur ve altı manuel ile altı otomatik "
   f"aday aynı iç katlarda, iki ayrı arama olarak değerlendirilir (3 × 3 × 12 = 108 iç eğitim). Her iç eğitimde iç "
   f"eğitim verisi %85 fit ve %15 stratified izleme alt kümelerine ayrılır. Ön işleme parametreleri (medyan, kategori "
@@ -480,7 +482,7 @@ P("Ön işleme scikit-learn Pipeline/ColumnTransformer ile yapılır ve her eği
 H("4.3 MLP mimarisi ve eğitim kontrolü", 2)
 P(f"MLP PyTorch ile yazılmıştır: her gizli katman Linear + aktivasyon (+ isteğe bağlı dropout), çıkış Linear(·, 1) "
   f"tek logit. Öğrenilebilir parametre sayısı Σ(girdi × çıktı + çıktı) ile hesaplanır. One-hot sonrası girdi boyutu "
-  f"tüm geliştirme kümesinde {in_dim}'tür; M1 (32,) mimarisi bu girdide {f(int(in_dim*32+32+33))} parametre, nihai "
+  f"tüm geliştirme kümesinde {ek(f(int(in_dim)), 'dir')}; M1 (32,) mimarisi bu girdide {f(int(in_dim*32+32+33))} parametre, nihai "
   f"model {FC} {hid(cfg['hidden'])} ise {in_dim}·{cfg['hidden'][0]} + {cfg['hidden'][0]} + {cfg['hidden'][0]} + 1 = "
   f"{f(n_param_final)} parametre içerir ({label('s','arch')}). Eğitim kuralları: en fazla 150 epoch; erken durdurma "
   f"patience = 15, en iyi izleme kaybındaki ağırlıklar geri yüklenir; ReduceLROnPlateau(mode='min', factor = 0,5, "
@@ -524,8 +526,8 @@ P(f"Hipotezlerin iç CV'deki karşılığı şöyledir. H1: MinMax (M4) ortalama
      f"ve erken durdurma daha erken tetiklenir' öngörüsü yanlışlanmış, AP farkı sıfır çıkmıştır. Tek istisna nihai "
      f"seçim iç CV'sidir: bir katta LR düşüşü en iyi epoch'tan önce gerçekleşmiş ve M1 ile M6 küçük bir farkla "
      f"ayrışmıştır ({f(fsum.loc['M1','ap_mean'])} ve {f(fsum.loc['M6','ap_mean'])} ortalama AP)."
-     if same_m1_m6 else f"M6 ortalama AP'si {f(m6.ap_mean)}'dir.")
-  + f" Optimizer bazında ortalama eğitim süreleri {label('t','opt')}'te verilmiştir; bütçe eşitliği aday sayısına "
+     if same_m1_m6 else f"M6 ortalama AP'si {ek(f(m6.ap_mean), 'dir')}.")
+  + f" Optimizer bazında ortalama eğitim süreleri {ek(label('t','opt'), 'de')} verilmiştir; bütçe eşitliği aday sayısına "
   f"ilişkindir, SGD'nin süresi Adam/AdamW'nin yaklaşık {f(optsum.loc['sgd','time_mean']/optsum.loc['adamw','time_mean'],1)} katıdır.")
 table("opt", "Optimizer'lara göre iç CV eğitim süresi ve yakınsama (optimizer_time_summary.csv).",
       pd.DataFrame({"Optimizer": [OPT[o] for o in optsum.index], "Eğitim sayısı": optsum.n.astype(int),
@@ -591,7 +593,7 @@ P(f"Nihai konfigürasyon ({FC}: {OPT[cfg['optimizer']]}, LR = {f(cfg['lr'],4)}, 
   f"test_predictions_locked.csv dosyasına yazılıp GitHub'a ayrı bir commit ile ({tm.loc[MLPK,'lock_commit'][:7]}, "
   f"'lock: etiketsiz test tahminleri') gönderilmiştir. Değerlendirme kodu dosya bu commit'te değilse veya sonradan "
   f"değiştirilmişse çalışmayı reddeder. Veri seti kamusal olduğu için bu kayıt kör test garantisi vermez; deneyin "
-  f"zaman sırasını belgeler. Nihai modelin eğitim eğrileri {label('s','fcurve')}'te verilmiştir.")
+  f"zaman sırasını belgeler. Nihai modelin eğitim eğrileri {ek(label('s','fcurve'), 'de')} verilmiştir.")
 figure("fcurve", F / "final_training_curves.png", "Nihai modelin üç başlangıç seed'iyle eğitim ve izleme kayıpları ile öğrenme oranı.", width=13)
 P(f"{label('t','test')} test metriklerini, {label('t','ci')} 1.000 tekrarlı yüzdelik bootstrap %95 güven aralıklarını "
   f"verir (her yeniden örneklemde iki sınıfın bulunması kontrol edilmiştir). Birincil MLP testte AP = "
@@ -614,8 +616,8 @@ table("ci", "Test metrikleri için 1.000 tekrarlı bootstrap %95 yüzdelik güve
       widths=[2.6, 2, 2, 2, 2, 2, 3])
 figure("cm", F / "test_confusion_matrices.png", "Bağımsız test karışıklık matrisleri (eşik 0,50; parantezde satır yüzdesi).", width=12.5)
 figure("roc", F / "test_roc_pr.png", "Bağımsız testte ROC ve Precision–Recall eğrileri; Dummy olasılığı geliştirme kümesi prevalansıdır.", width=15.5)
-P(f"Seed kararlılığı {label('t','stab')}'te verilmiştir. Üç seed'in test AP'si {pm(stab_s.loc['mean','ap'], stab_s.loc['sd','ap'])}, "
-  f"ROC-AUC'si {pm(stab_s.loc['mean','roc_auc'], stab_s.loc['sd','roc_auc'])}'dir; başlangıç seed'inin etkisi "
+P(f"Seed kararlılığı {ek(label('t','stab'), 'de')} verilmiştir. Üç seed'in test AP'si {pm(stab_s.loc['mean','ap'], stab_s.loc['sd','ap'])}, "
+  f"ROC-AUC'si {ek(pm(stab_s.loc['mean','roc_auc'], stab_s.loc['sd','roc_auc']), 'dir')}; başlangıç seed'inin etkisi "
   f"katlar arası değişkenliğe göre çok küçüktür. Ana sonuç önceden ilan edilen birincil seed'dir; en iyi test seed'i "
   f"seçilmemiştir.")
 sv = stab.copy()
@@ -631,7 +633,7 @@ P(f"Hiperparametre etkileri. Sabit seed ve aynı katlarla yapılan tek faktörl�
   f"hiperparametre etkisinden büyüktür; seçilen adayın katlara göre değişmesi bunun doğrudan sonucudur. En büyük ve "
   f"tutarlı etki optimizer'ın yakınsama hızında görülmüştür: aynı LR'de SGD + Momentum yaklaşık on kat daha fazla "
   f"epoch gerektirmiş, bazı eğitimlerde 150 epoch sınırına ulaşmıştır. Otomatik aramada daha yüksek LR çekilen "
-  f"SGD adayı R2'de (LR ≈ {f(cands.loc['R2','lr'],3)}) en iyi epoch ≈ {f(inner_all.loc['R2','best_epoch_mean'],0)}'e inmiş; "
+  f"SGD adayı R2'de (LR ≈ {f(cands.loc['R2','lr'],3)}) en iyi epoch ≈ {ek(f(inner_all.loc['R2','best_epoch_mean'],0), 'e')} inmiş; "
   f"aynı genişletilmiş aralıktan düşük LR çekilen R1 (LR ≈ {f(cands.loc['R1','lr'],4)}) ise hâlâ ≈ "
   f"{f(inner_all.loc['R1','best_epoch_mean'],0)} epoch gerektirmiştir. Belirleyici olan aralığın kendisi değil, "
   f"çekilen LR'nin büyüklüğüdür. Adam ile AdamW aynı WD ile pratikte aynı sonucu vermiştir; L2 cezasının ayrık uygulanması bu "
@@ -652,7 +654,7 @@ P(f"Genelleme. Seçilen yöntemin dış CV AP'si ({pm(osum.loc[fsel['final_metho
   f"dış CV bu yanlılıktan arındırılmış tahmindir.")
 fn_, fp_ = int(errc.loc["FN", "n"]), int(errc.loc["FP", "n"])
 P(f"Hata analizi. Eşik 0,50'de birincil model {fn_} yanlış negatif ve {fp_} yanlış pozitif üretmiştir "
-  f"(test_error_*.csv). Yanlış negatiflerin ortalama tahmin olasılığı {f(errn.loc['FN','proba'],2)}'dir; bu müşteriler "
+  f"(test_error_*.csv). Yanlış negatiflerin ortalama tahmin olasılığı {ek(f(errn.loc['FN','proba'],2), 'dir')}; bu müşteriler "
   f"ağırlıkla daha önce temas kurulmamış (pdays_never ortalaması {f(errn.loc['FN','pdays_never'],2)}, poutcome = "
   f"nonexistent oranı {pct(errcat.loc['FN','poutcome=nonexistent'],0)}); euribor3m ortalamaları "
   f"({f(errn.loc['FN','euribor3m'],2)}) doğru pozitiflerden ({f(errn.loc['TP','euribor3m'],2)}) belirgin biçimde yüksek, "
