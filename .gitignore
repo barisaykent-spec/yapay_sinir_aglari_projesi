@@ -4,3 +4,4 @@ __pycache__/
 .ipynb_checkpoints/
 .superpowers/
 .claude/settings.local.json
+.venv/
