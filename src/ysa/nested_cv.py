@@ -44,12 +44,18 @@ def inner_search(X: pd.DataFrame, y: np.ndarray, configs: dict[str, TrainConfig]
         for name, cfg in configs.items():
             f = fit_mlp(X_tr, y_tr, cfg, seed=seeds["torch"], monitor_seed=seeds["monitor"],
                         max_epochs=max_epochs)
-            ap = average_precision_score(y_va, predict_proba(f, X_va))
+            proba = predict_proba(f, X_va)
+            warns = list(f.warnings)
+            if np.isfinite(proba).all():
+                ap = average_precision_score(y_va, proba)
+            else:  # ıraksayan eğitim koşuyu düşürmez; aday AP = NaN ile seçim dışı kalır
+                ap = float("nan")
+                warns.append("tahmin olasılıkları sonlu değil; AP = NaN")
             _save_history(f, history_dir, f"{tag}_{name}_f{k}")
             rows.append({"candidate": name, "inner_fold": k, "ap": ap,
                          "best_epoch": f.best_epoch, "stop_epoch": f.stop_epoch,
                          "train_time_s": f.train_time_s, "n_params": f.n_params,
-                         "warnings": " | ".join(f.warnings), **cfg.to_dict()})
+                         "warnings": " | ".join(warns), **cfg.to_dict()})
             if _indices is not None:
                 _indices.append({"outer_fold": _outer_fold, "stage": "inner", "candidate": name,
                                  "inner_fold": k, "fit_idx": f.fit_index,
@@ -63,7 +69,7 @@ def summarize_inner(df: pd.DataFrame) -> pd.DataFrame:
     g = df.groupby("candidate", sort=False)
     return pd.DataFrame({
         "candidate": list(g.groups),
-        "ap_mean": g["ap"].mean().to_numpy(),
+        "ap_mean": g["ap"].agg(lambda a: a.mean(skipna=False)).to_numpy(),  # tek NaN kat → NaN
         "ap_sd": g["ap"].std(ddof=1).to_numpy(),
         "time_mean": g["train_time_s"].mean().to_numpy(),
         "best_epoch_mean": g["best_epoch"].mean().to_numpy(),
@@ -73,6 +79,7 @@ def summarize_inner(df: pd.DataFrame) -> pd.DataFrame:
 
 def select_best(summary: pd.DataFrame) -> str:
     """En yüksek iç CV ortalama AP. Eşitlikte daha az parametre, sonra aday listesindeki sıra.
+    AP'si NaN olan (ıraksayan) adaylar en sona düşer.
 
     Eğitim süresi eşitlik bozucu olarak kullanılmaz: duvar saati ölçümü koşudan koşuya
     değişir ve seçimi tekrarlanamaz yapar (ör. M1 ile M6 aynı ağırlıkları üretebilir).

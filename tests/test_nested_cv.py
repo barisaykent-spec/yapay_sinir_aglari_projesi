@@ -113,3 +113,29 @@ def test_final_selection(small, cands):
     assert fs["final_method"] in ("manual", "random")
     assert fs["final_candidate"] == (fs["manual_winner"] if fs["final_method"] == "manual"
                                      else fs["random_winner"])
+
+
+def test_nonfinite_candidate_does_not_crash_search(small, cands, monkeypatch):
+    """Epoch 1'de kaybı NaN olan aday tüm koşuyu düşürmemeli: AP = NaN, uyarı kaydı, seçilmez."""
+    import torch
+
+    import ysa.nested_cv as ncv
+    real_fit = ncv.fit_mlp
+
+    def fit_nan_for_m3(X, y, cfg, **kw):
+        f = real_fit(X, y, cfg, **kw)
+        if cfg.name == "M3":
+            with torch.no_grad():
+                for p in f.model.parameters():
+                    p.fill_(float("nan"))
+            f.warnings.append("epoch 1: kayıp sonlu değil")
+        return f
+
+    monkeypatch.setattr(ncv, "fit_mlp", fit_nan_for_m3)
+    X, y = small
+    m, _ = cands
+    res = inner_search(X, y, m, SEEDS, max_epochs=2)
+    bad = res[res.candidate == "M3"]
+    assert bad.ap.isna().all()
+    assert bad.warnings.str.contains("tahmin olasılıkları sonlu değil").all()
+    assert select_best(summarize_inner(res)) == "M1"
