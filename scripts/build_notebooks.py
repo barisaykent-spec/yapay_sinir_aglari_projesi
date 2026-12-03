@@ -1,7 +1,7 @@
 """notebooks/01_eda.ipynb, 02_nested_cv.ipynb, 03_final_test.ipynb dosyalarını üretir.
 
 Notebook'lar yalnızca src/ysa modüllerini çağırır; mantık testli modüllerdedir.
-    python scripts/build_notebooks.py
+    python scripts/build_notebooks.py [01_eda 02_nested_cv 03_final_test]
 """
 from __future__ import annotations
 
@@ -361,7 +361,14 @@ final_hp = {
     "code_commit_at_training": code_commit,
     "created_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
 }
-(PATHS.results / "final_hyperparameters.json").write_text(json.dumps(final_hp, indent=2, ensure_ascii=False))
+HP = PATHS.results / "final_hyperparameters.json"
+if subprocess.run(["git", "ls-files", "--error-unmatch", str(HP)], capture_output=True).returncode != 0:
+    HP.write_text(json.dumps(final_hp, indent=2, ensure_ascii=False))
+else:  # kilit commit'indeki kayıt korunur; yeniden koşu yalnız karşılaştırılır
+    saved = json.loads(HP.read_text())
+    assert saved["config"] == final_hp["config"] and saved["per_seed"][0]["best_epoch"] == final_hp["per_seed"][0]["best_epoch"], \
+        "yeniden koşu kilitli nihai konfigürasyonla uyuşmuyor"
+    print("final_hyperparameters.json kilitli; yeniden koşu ile konfigürasyon ve en iyi epoch aynı.")
 {k: final_hp[k] for k in ("final_method", "final_candidate", "config", "primary_seed", "per_seed")}
 '''),
         code(r'''
@@ -421,12 +428,14 @@ from ysa.data import NUM_COLS
 Xt = X_test.loc[locked.orig_index]
 pred = locked[f"pred_seed_{PRIMARY}"].to_numpy()
 grp = np.select([(yt == 1) & (pred == 1), (yt == 0) & (pred == 0), (yt == 0) & (pred == 1), (yt == 1) & (pred == 0)],
-                ["TP", "TN", "FP", "FN"])
+                ["TP", "TN", "FP", "FN"], default="?")
 counts = pd.Series(grp).value_counts().reindex(["TP", "TN", "FP", "FN"]).rename("n").to_frame()
 counts["pct_of_test"] = 100 * counts.n / len(grp)
 num = Xt[NUM_COLS].astype(float).assign(group=grp, proba=locked[f"proba_seed_{PRIMARY}"].to_numpy()).groupby("group").mean().reindex(["TP", "TN", "FP", "FN"])
 cat = pd.concat({c: pd.crosstab(grp, Xt[c].to_numpy(), normalize="index").round(3) for c in ["poutcome", "contact", "month"]}, axis=1)
 counts.to_csv(PATHS.results / "test_error_counts.csv"); num.to_csv(PATHS.results / "test_error_numeric_means.csv")
+cat.columns = [f"{a}={b}" for a, b in cat.columns]; cat.index.name = "group"
+cat = cat.reindex(["TP", "TN", "FP", "FN"])
 cat.to_csv(PATHS.results / "test_error_categorical.csv")
 display(counts); display(num); cat
 '''),
@@ -462,7 +471,11 @@ def main():
     NB.mkdir(exist_ok=True)
     meta = {"kernelspec": {"name": "python3", "display_name": "Python 3", "language": "python"},
             "language_info": {"name": "python"}}
+    import sys
+    only = set(sys.argv[1:])
     for name, cells in (("01_eda", eda_nb()), ("02_nested_cv", cv_nb()), ("03_final_test", final_nb())):
+        if only and name not in only:
+            continue
         nb = nbf.v4.new_notebook(cells=cells, metadata=meta)
         nbf.write(nb, NB / f"{name}.ipynb")
         print("yazıldı:", NB / f"{name}.ipynb")

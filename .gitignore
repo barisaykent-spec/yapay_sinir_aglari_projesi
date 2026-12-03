@@ -5,3 +5,4 @@ __pycache__/
 .superpowers/
 .claude/settings.local.json
 .venv/
+results/test_predictions_rerun.csv
