@@ -1,0 +1,9 @@
+outer_fold,candidate,inner_fold,warnings
+1,M3,2,erken durdurma tetiklenmedi (en iyi epoch 143/150); yakınsama tamamlanmamış olabilir
+2,M3,3,erken durdurma tetiklenmedi (en iyi epoch 149/150); yakınsama tamamlanmamış olabilir
+3,M3,1,erken durdurma tetiklenmedi (en iyi epoch 146/150); yakınsama tamamlanmamış olabilir
+3,M3,2,erken durdurma tetiklenmedi (en iyi epoch 150/150); yakınsama tamamlanmamış olabilir
+1,R1,2,erken durdurma tetiklenmedi (en iyi epoch 150/150); yakınsama tamamlanmamış olabilir
+2,R1,3,erken durdurma tetiklenmedi (en iyi epoch 150/150); yakınsama tamamlanmamış olabilir
+3,R1,1,erken durdurma tetiklenmedi (en iyi epoch 150/150); yakınsama tamamlanmamış olabilir
+3,R1,2,erken durdurma tetiklenmedi (en iyi epoch 150/150); yakınsama tamamlanmamış olabilir

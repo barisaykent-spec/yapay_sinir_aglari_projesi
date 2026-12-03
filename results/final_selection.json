@@ -1,0 +1,23 @@
+{
+  "manual_winner": "M5",
+  "random_winner": "R6",
+  "final_method": "random",
+  "final_candidate": "R6",
+  "final_config": {
+    "name": "R6",
+    "optimizer": "adamw",
+    "lr": 0.0021192883771890838,
+    "weight_decay": 0.0001,
+    "hidden": [
+      64
+    ],
+    "activation": "tanh",
+    "dropout": 0.2,
+    "batch_size": 128,
+    "scaler": "standard",
+    "clip": true,
+    "scheduler": true,
+    "momentum": 0.9
+  },
+  "rule": "her aramada en yüksek iç CV ortalama AP; nihai yöntem = iki kazanandan yüksek ortalama AP (eşitlikte az parametre, sonra aday sırası)"
+}

@@ -87,11 +87,14 @@ def test_same_inner_folds_for_both_searches(nested):
     assert all(len(v) == 1 for v in by.values())
 
 
-def test_select_best_tie_breaks_on_time():
-    s = pd.DataFrame({"candidate": ["A", "B", "C"], "ap_mean": [0.4, 0.5, 0.5],
-                      "ap_sd": [0, 0, 0], "time_mean": [1.0, 3.0, 2.0],
-                      "best_epoch_mean": [1, 1, 1]})
-    assert select_best(s) == "C"
+def test_select_best_tie_is_deterministic():
+    # Eşit AP: süre (duvar saati, gürültülü) KULLANILMAZ; önce az parametre, sonra liste sırası.
+    s = pd.DataFrame({"candidate": ["A", "B", "C", "D"], "ap_mean": [0.4, 0.5, 0.5, 0.5],
+                      "ap_sd": [0, 0, 0, 0], "time_mean": [1.0, 3.0, 2.0, 0.1],
+                      "best_epoch_mean": [1, 1, 1, 1], "n_params": [10, 100, 100, 500]})
+    assert select_best(s) == "B"
+    assert select_best(s.assign(time_mean=[1.0, 0.1, 9.0, 0.1])) == "B"
+    assert select_best(s.assign(n_params=[10, 200, 100, 500])) == "C"
 
 
 def test_baselines_fit(small):

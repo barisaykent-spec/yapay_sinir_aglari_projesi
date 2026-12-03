@@ -214,8 +214,8 @@ def nested_cv_flow(path):
     _box(ax, 3.0, 4.2, 3.6, .6, "Geliştirme %80 (stratified)", "#e3f1e7")
     _box(ax, 8.8, 4.2, 3.4, .6, "Bağımsız test %20 — kilitli", "#fbe3e6")
     _box(ax, 3.0, 3.2, 4.6, .6, "Dış StratifiedKFold(3): dış eğitim | dış değerlendirme")
-    _box(ax, 1.6, 2.1, 3.0, .75, "İç StratifiedKFold(3)\nM1–M6 (manuel arama)", "#e8eef4")
-    _box(ax, 4.6, 2.1, 3.0, .75, "Aynı iç katlar\nR1–R6 (random search)", "#fff3d6")
+    _box(ax, 1.5, 2.1, 2.7, .75, "İç StratifiedKFold(3)\nM1–M6 (manuel arama)", "#e8eef4")
+    _box(ax, 4.6, 2.1, 2.7, .75, "Aynı iç katlar\nR1–R6 (random search)", "#fff3d6")
     _box(ax, 3.0, 1.0, 5.8, .75, "İç eğitim → fit (%85: ön işleme + ağırlık) | izleme (%15: BCE, ES, LR)\n"
                                  "iç doğrulama → AP → her aramadan 1 kazanan", "#f4f4f4", fs=7.5)
     _box(ax, 3.0, .05, 5.8, .6, "Kazananlar dış eğitimde yeniden eğitilir → dış değerlendirmede 1 kez ölçülür\n"

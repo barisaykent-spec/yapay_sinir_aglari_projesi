@@ -67,12 +67,18 @@ def summarize_inner(df: pd.DataFrame) -> pd.DataFrame:
         "ap_sd": g["ap"].std(ddof=1).to_numpy(),
         "time_mean": g["train_time_s"].mean().to_numpy(),
         "best_epoch_mean": g["best_epoch"].mean().to_numpy(),
+        "n_params": g["n_params"].mean().to_numpy(),
     })
 
 
 def select_best(summary: pd.DataFrame) -> str:
-    """En yüksek iç CV ortalama AP; eşitlikte daha kısa ortalama eğitim süresi."""
-    s = summary.sort_values(["ap_mean", "time_mean"], ascending=[False, True], kind="stable")
+    """En yüksek iç CV ortalama AP. Eşitlikte daha az parametre, sonra aday listesindeki sıra.
+
+    Eğitim süresi eşitlik bozucu olarak kullanılmaz: duvar saati ölçümü koşudan koşuya
+    değişir ve seçimi tekrarlanamaz yapar (ör. M1 ile M6 aynı ağırlıkları üretebilir).
+    """
+    s = summary.reset_index(drop=True).assign(_order=lambda d: range(len(d)))
+    s = s.sort_values(["ap_mean", "n_params", "_order"], ascending=[False, True, True], kind="stable")
     return str(s.iloc[0]["candidate"])
 
 

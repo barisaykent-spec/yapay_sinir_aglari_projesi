@@ -270,7 +270,7 @@ fs["inner_results"].to_csv(PATHS.results / "final_selection_inner_results.csv", 
 fs["summary"].to_csv(PATHS.results / "final_selection_summary.csv", index=False)
 sel = {k: fs[k] for k in ("manual_winner", "random_winner", "final_method", "final_candidate")}
 sel["final_config"] = fs["final_config"].to_dict()
-sel["rule"] = "her aramada en yüksek iç CV ortalama AP; nihai yöntem = iki kazanandan yüksek ortalama AP (eşitlikte kısa süre)"
+sel["rule"] = "her aramada en yüksek iç CV ortalama AP; nihai yöntem = iki kazanandan yüksek ortalama AP (eşitlikte az parametre, sonra aday sırası)"
 (PATHS.results / "final_selection.json").write_text(json.dumps(sel, indent=2, ensure_ascii=False))
 display(fs["summary"]); sel
 '''),
