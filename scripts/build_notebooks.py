@@ -362,7 +362,8 @@ final_hp = {
     "created_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
 }
 HP = PATHS.results / "final_hyperparameters.json"
-if subprocess.run(["git", "ls-files", "--error-unmatch", str(HP)], capture_output=True).returncode != 0:
+# Var olan kayıt hiçbir zaman ezilmez (git dışı/zip koşuları dahil); yeni kilit için dosyayı elle silin.
+if not HP.exists():
     HP.write_text(json.dumps(final_hp, indent=2, ensure_ascii=False))
 else:  # kilit commit'indeki kayıt korunur; yeniden koşu yalnız karşılaştırılır
     saved = json.loads(HP.read_text())
@@ -377,17 +378,18 @@ else:  # kilit commit'indeki kayıt korunur; yeniden koşu yalnız karşılaşt�
 '''),
         code(r'''
 LOCKED = PATHS.results / "test_predictions_locked.csv"
-tracked = subprocess.run(["git", "ls-files", "--error-unmatch", str(LOCKED)], capture_output=True).returncode == 0
-if not tracked:
+# Var olan kilitli dosya hiçbir zaman ezilmez (git dışı/zip koşuları dahil). Sıfırdan kilit üretmek
+# için dosyayı elle silin, notebook'u çalıştırın ve dosyayı AYRI bir commit ile gönderin.
+if not LOCKED.exists():
     locked = write_locked_predictions(models, X_test, split.test_idx, LOCKED, seeds=INIT_SEEDS, logreg=logreg)
     print("Kilitli dosya yazıldı. ŞİMDİ ayrı bir commit ile push edin; Bölüm B ancak sonra çalışır.")
 else:
-    # Kilit zaten commit'li: yeniden üretilen tahminler ayrı dosyaya yazılır ve karşılaştırılır.
+    # Kilit zaten var: yeniden üretilen tahminler ayrı dosyaya yazılır ve karşılaştırılır.
     rerun = write_locked_predictions(models, X_test, split.test_idx, PATHS.results / "test_predictions_rerun.csv",
                                      seeds=INIT_SEEDS, logreg=logreg)
     locked = pd.read_csv(LOCKED)
     pcols = [c for c in locked.columns if c.startswith("proba_")]
-    print("Kilitli dosya commit'li; yeniden koşu ile en büyük olasılık farkı:",
+    print("Kilitli dosya mevcut (ezilmedi); yeniden koşu ile en büyük olasılık farkı:",
           float(np.abs(locked[pcols].to_numpy() - rerun[pcols].to_numpy()).max()))
 print("Sütunlar:", list(locked.columns))
 '''),

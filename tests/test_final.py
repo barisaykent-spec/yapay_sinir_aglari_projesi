@@ -91,3 +91,25 @@ def test_evaluate_locked_requires_commit_then_works(trained, repo):
     assert set(metrics.model) == {"mlp_seed_1", "logreg"}
     assert list(stab.seed.astype(str)) == ["1", "2", "3", "mean", "sd"]
     assert metrics.lock_commit.nunique() == 1
+    raw = (repo / "res" / "seed_stability_results.csv").read_text().splitlines()
+    header = raw[0].split(",")
+    for line in raw[1:4]:  # seed satırlarında karışıklık matrisi sayıları tamsayı yazılmalı
+        cells = dict(zip(header, line.split(",")))
+        for c in ("tn", "fp", "fn", "tp"):
+            assert cells[c].isdigit(), (c, cells[c])
+
+
+def test_assert_committed_outside_git_gives_clear_error(tmp_path):
+    p = tmp_path / "test_predictions_locked.csv"
+    p.write_text("orig_index,proba_seed_1\n1,0.5\n")
+    with pytest.raises(RuntimeError, match="git"):
+        assert_committed(p)
+
+
+def test_notebook03_never_overwrites_existing_lock():
+    import json
+    from pathlib import Path
+    nb = json.loads((Path(__file__).resolve().parents[1] / "notebooks" / "03_final_test.ipynb").read_text())
+    src = "\n".join("".join(c["source"]) for c in nb["cells"] if c["cell_type"] == "code")
+    assert "if not LOCKED.exists():" in src
+    assert "if not HP.exists():" in src

@@ -68,7 +68,11 @@ def assert_committed(path: Path) -> str:
     path = Path(path).resolve()
     if not path.exists():
         raise RuntimeError(f"{path} bulunamadı")
-    h = _git(path, "log", "-1", "--format=%H", "--", path.name)
+    try:
+        h = _git(path, "log", "-1", "--format=%H", "--", path.name)
+    except (subprocess.CalledProcessError, FileNotFoundError) as e:
+        raise RuntimeError(f"{path.parent} bir git deposu değil (ör. zip indirmesi); kilit commit'i "
+                           "doğrulanamadığı için test metrikleri hesaplanamaz. Depoyu git clone ile alın.") from e
     if not h:
         raise RuntimeError(f"{path.name} henüz commit'lenmemiş; test metrikleri hesaplanamaz")
     if _git(path, "status", "--porcelain", "--", path.name):
@@ -100,8 +104,9 @@ def evaluate_locked(locked_path: Path, y_test: pd.Series, seeds: list[int], prim
     per = pd.DataFrame([{"seed": s, "primary": s == primary_seed,
                          **compute_metrics(y, locked[f"proba_seed_{s}"])} for s in seeds])
     num = per.drop(columns=["seed", "primary"])
-    stab = pd.concat([per.astype({"seed": object}),
-                      pd.DataFrame([{"seed": "mean", **num.mean()}, {"seed": "sd", **num.std(ddof=1)}])],
-                     ignore_index=True)
+    # Sayım sütunları object tutulur: seed satırları tamsayı (717), özet satırları ondalık kalır.
+    obj = {c: object for c in ("seed", "tn", "fp", "fn", "tp")}
+    summary = pd.DataFrame([{"seed": "mean", **num.mean()}, {"seed": "sd", **num.std(ddof=1)}])
+    stab = pd.concat([per.astype(obj), summary.astype(obj)], ignore_index=True)
     stab.to_csv(out_dir / "seed_stability_results.csv", index=False)
     return metrics, stab
