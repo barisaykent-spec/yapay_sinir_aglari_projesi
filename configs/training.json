@@ -1,0 +1,28 @@
+{
+  "max_epochs": 150,
+  "es_patience": 15,
+  "monitor_frac": 0.15,
+  "sched_factor": 0.5,
+  "sched_patience": 5,
+  "min_lr": 1e-05,
+  "threshold": 0.5,
+  "n_splits": 3,
+  "selection_metric": "average_precision_score",
+  "monitor_metric": "BCEWithLogitsLoss (mode=min)",
+  "seeds": {
+    "python": 31084,
+    "numpy": 31084,
+    "torch": 31084,
+    "split": 31085,
+    "outer_cv": 31086,
+    "inner_cv": 31087,
+    "random_search": 31088,
+    "monitor": 31089,
+    "bootstrap": 31090,
+    "final_init": [
+      31084,
+      31091,
+      31092
+    ]
+  }
+}

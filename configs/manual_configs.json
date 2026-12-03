@@ -1,0 +1,99 @@
+{
+  "M1": {
+    "name": "M1",
+    "optimizer": "adamw",
+    "lr": 0.001,
+    "weight_decay": 0.0001,
+    "hidden": [
+      32
+    ],
+    "activation": "relu",
+    "dropout": 0.0,
+    "batch_size": 64,
+    "scaler": "standard",
+    "clip": false,
+    "scheduler": true,
+    "momentum": 0.9
+  },
+  "M2": {
+    "name": "M2",
+    "optimizer": "adam",
+    "lr": 0.001,
+    "weight_decay": 0.0001,
+    "hidden": [
+      32
+    ],
+    "activation": "relu",
+    "dropout": 0.0,
+    "batch_size": 64,
+    "scaler": "standard",
+    "clip": false,
+    "scheduler": true,
+    "momentum": 0.9
+  },
+  "M3": {
+    "name": "M3",
+    "optimizer": "sgd",
+    "lr": 0.001,
+    "weight_decay": 0.0001,
+    "hidden": [
+      32
+    ],
+    "activation": "relu",
+    "dropout": 0.0,
+    "batch_size": 64,
+    "scaler": "standard",
+    "clip": false,
+    "scheduler": true,
+    "momentum": 0.9
+  },
+  "M4": {
+    "name": "M4",
+    "optimizer": "adamw",
+    "lr": 0.001,
+    "weight_decay": 0.0001,
+    "hidden": [
+      32
+    ],
+    "activation": "relu",
+    "dropout": 0.0,
+    "batch_size": 64,
+    "scaler": "minmax",
+    "clip": false,
+    "scheduler": true,
+    "momentum": 0.9
+  },
+  "M5": {
+    "name": "M5",
+    "optimizer": "adamw",
+    "lr": 0.001,
+    "weight_decay": 0.0001,
+    "hidden": [
+      64,
+      32
+    ],
+    "activation": "relu",
+    "dropout": 0.0,
+    "batch_size": 64,
+    "scaler": "standard",
+    "clip": false,
+    "scheduler": true,
+    "momentum": 0.9
+  },
+  "M6": {
+    "name": "M6",
+    "optimizer": "adamw",
+    "lr": 0.001,
+    "weight_decay": 0.0001,
+    "hidden": [
+      32
+    ],
+    "activation": "relu",
+    "dropout": 0.0,
+    "batch_size": 64,
+    "scaler": "standard",
+    "clip": false,
+    "scheduler": false,
+    "momentum": 0.9
+  }
+}

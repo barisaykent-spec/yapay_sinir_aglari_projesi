@@ -1,0 +1,70 @@
+{
+  "optimizer": [
+    "sgd",
+    "adam",
+    "adamw"
+  ],
+  "candidates_per_optimizer": 2,
+  "hidden": [
+    [
+      16
+    ],
+    [
+      32
+    ],
+    [
+      64
+    ],
+    [
+      64,
+      32
+    ],
+    [
+      128,
+      64
+    ]
+  ],
+  "activation": [
+    "relu",
+    "tanh"
+  ],
+  "lr_range": {
+    "sgd": [
+      0.001,
+      0.1
+    ],
+    "adam": [
+      0.0001,
+      0.01
+    ],
+    "adamw": [
+      0.0001,
+      0.01
+    ]
+  },
+  "lr_scale": "log",
+  "weight_decay": [
+    0.0,
+    1e-05,
+    0.0001,
+    0.001
+  ],
+  "batch_size": [
+    32,
+    64,
+    128
+  ],
+  "scaler": [
+    "standard",
+    "minmax",
+    "robust"
+  ],
+  "dropout": [
+    0.0,
+    0.2
+  ],
+  "clip": [
+    false,
+    true
+  ]
+}

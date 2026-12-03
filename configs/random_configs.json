@@ -1,0 +1,99 @@
+{
+  "R1": {
+    "name": "R1",
+    "optimizer": "sgd",
+    "lr": 0.002840533504780598,
+    "weight_decay": 0.0001,
+    "hidden": [
+      32
+    ],
+    "activation": "tanh",
+    "dropout": 0.0,
+    "batch_size": 128,
+    "scaler": "robust",
+    "clip": false,
+    "scheduler": true,
+    "momentum": 0.9
+  },
+  "R2": {
+    "name": "R2",
+    "optimizer": "sgd",
+    "lr": 0.01738934673582373,
+    "weight_decay": 1e-05,
+    "hidden": [
+      128,
+      64
+    ],
+    "activation": "tanh",
+    "dropout": 0.2,
+    "batch_size": 64,
+    "scaler": "minmax",
+    "clip": true,
+    "scheduler": true,
+    "momentum": 0.9
+  },
+  "R3": {
+    "name": "R3",
+    "optimizer": "adam",
+    "lr": 0.0054621770852957136,
+    "weight_decay": 1e-05,
+    "hidden": [
+      64
+    ],
+    "activation": "relu",
+    "dropout": 0.2,
+    "batch_size": 128,
+    "scaler": "robust",
+    "clip": false,
+    "scheduler": true,
+    "momentum": 0.9
+  },
+  "R4": {
+    "name": "R4",
+    "optimizer": "adam",
+    "lr": 0.001083356178256302,
+    "weight_decay": 0.0001,
+    "hidden": [
+      32
+    ],
+    "activation": "relu",
+    "dropout": 0.2,
+    "batch_size": 64,
+    "scaler": "minmax",
+    "clip": false,
+    "scheduler": true,
+    "momentum": 0.9
+  },
+  "R5": {
+    "name": "R5",
+    "optimizer": "adamw",
+    "lr": 0.0060012806728593476,
+    "weight_decay": 0.0001,
+    "hidden": [
+      64
+    ],
+    "activation": "relu",
+    "dropout": 0.2,
+    "batch_size": 128,
+    "scaler": "robust",
+    "clip": true,
+    "scheduler": true,
+    "momentum": 0.9
+  },
+  "R6": {
+    "name": "R6",
+    "optimizer": "adamw",
+    "lr": 0.0021192883771890838,
+    "weight_decay": 0.0001,
+    "hidden": [
+      64
+    ],
+    "activation": "tanh",
+    "dropout": 0.2,
+    "batch_size": 128,
+    "scaler": "standard",
+    "clip": true,
+    "scheduler": true,
+    "momentum": 0.9
+  }
+}
