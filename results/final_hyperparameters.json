@@ -1,0 +1,238 @@
+{
+  "final_method": "random",
+  "final_candidate": "R6",
+  "config": {
+    "name": "R6",
+    "optimizer": "adamw",
+    "lr": 0.0021192883771890838,
+    "weight_decay": 0.0001,
+    "hidden": [
+      64
+    ],
+    "activation": "tanh",
+    "dropout": 0.2,
+    "batch_size": 128,
+    "scaler": "standard",
+    "clip": true,
+    "scheduler": true,
+    "momentum": 0.9
+  },
+  "threshold": 0.5,
+  "init_seeds": [
+    31084,
+    31091,
+    31092
+  ],
+  "primary_seed": 31084,
+  "monitor_seed": 31089,
+  "monitor_frac": 0.15,
+  "training_rules": {
+    "max_epochs": 150,
+    "es_patience": 15,
+    "sched_factor": 0.5,
+    "sched_patience": 5,
+    "min_lr": 1e-05
+  },
+  "imputer": {
+    "numeric": "median",
+    "categorical": "most_frequent (yalnız gerçek NaN; 'unknown' ayrı kategori)"
+  },
+  "per_seed": [
+    {
+      "seed": 31084,
+      "best_epoch": 7,
+      "stop_epoch": 22,
+      "n_params": 4161,
+      "train_time_s": 0.3148414759998559,
+      "warnings": []
+    },
+    {
+      "seed": 31091,
+      "best_epoch": 6,
+      "stop_epoch": 21,
+      "n_params": 4161,
+      "train_time_s": 0.2731151749999299,
+      "warnings": []
+    },
+    {
+      "seed": 31092,
+      "best_epoch": 6,
+      "stop_epoch": 21,
+      "n_params": 4161,
+      "train_time_s": 0.29035246900002676,
+      "warnings": []
+    }
+  ],
+  "preprocessor_primary": {
+    "numeric_columns": [
+      "age",
+      "campaign",
+      "pdays",
+      "previous",
+      "emp.var.rate",
+      "cons.price.idx",
+      "cons.conf.idx",
+      "euribor3m",
+      "nr.employed",
+      "pdays_never"
+    ],
+    "imputer_median": [
+      38.0,
+      2.0,
+      6.0,
+      0.0,
+      1.1,
+      93.918,
+      -41.8,
+      4.857,
+      5191.0,
+      1.0
+    ],
+    "categorical_columns": [
+      "job",
+      "marital",
+      "education",
+      "default",
+      "housing",
+      "loan",
+      "contact",
+      "month",
+      "day_of_week",
+      "poutcome"
+    ],
+    "categories": [
+      [
+        "admin.",
+        "blue-collar",
+        "entrepreneur",
+        "housemaid",
+        "management",
+        "retired",
+        "self-employed",
+        "services",
+        "student",
+        "technician",
+        "unemployed",
+        "unknown"
+      ],
+      [
+        "divorced",
+        "married",
+        "single",
+        "unknown"
+      ],
+      [
+        "basic.4y",
+        "basic.6y",
+        "basic.9y",
+        "high.school",
+        "illiterate",
+        "professional.course",
+        "university.degree",
+        "unknown"
+      ],
+      [
+        "no",
+        "unknown",
+        "yes"
+      ],
+      [
+        "no",
+        "unknown",
+        "yes"
+      ],
+      [
+        "no",
+        "unknown",
+        "yes"
+      ],
+      [
+        "cellular",
+        "telephone"
+      ],
+      [
+        "apr",
+        "aug",
+        "dec",
+        "jul",
+        "jun",
+        "mar",
+        "may",
+        "nov",
+        "oct",
+        "sep"
+      ],
+      [
+        "fri",
+        "mon",
+        "thu",
+        "tue",
+        "wed"
+      ],
+      [
+        "failure",
+        "nonexistent",
+        "success"
+      ]
+    ],
+    "scaler": "StandardScaler",
+    "scaler_params": {
+      "mean_": [
+        39.96305595408895,
+        2.5168579626972742,
+        5.947274031563845,
+        0.18064562410330096,
+        0.10269010043041606,
+        93.58867037302727,
+        -40.48220946915351,
+        3.6384038737446196,
+        5167.077797704447,
+        0.9601865136298422
+      ],
+      "scale_": [
+        9.978693132348582,
+        2.311176735731223,
+        0.384999060275682,
+        0.46160037476325033,
+        1.5615136570305161,
+        0.5746402767460955,
+        4.5475385363380845,
+        1.7311897517849215,
+        73.70972079465656,
+        0.19552077299665904
+      ]
+    },
+    "clip_lower": [
+      24.0,
+      1.0,
+      3.0,
+      0.0,
+      -3.4,
+      92.201,
+      -49.5,
+      0.677,
+      4963.6,
+      0.0
+    ],
+    "clip_upper": [
+      68.0,
+      14.0,
+      6.0,
+      2.130000000000109,
+      1.4,
+      94.465,
+      -26.9,
+      4.968,
+      5228.1,
+      1.0
+    ]
+  },
+  "logreg": {
+    "C": 1.0,
+    "max_iter": 2000,
+    "scaler": "StandardScaler",
+    "clip": false
+  },
+  "code_commit_at_training": "397cbba2fe927649096e9f646a90df6774ec79e9",
+  "created_utc": "2026-12-03T20:12:27+00:00"
+}
