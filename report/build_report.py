@@ -8,6 +8,7 @@ performans değeri yoktur. PDF için:
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 import numpy as np
@@ -50,7 +51,12 @@ inner_fold = csv("inner_cv_summary_by_outer_fold")
 oc = csv("outer_cv_results")
 osum = csv("outer_cv_summary").set_index("method")
 optsum = csv("optimizer_time_summary").set_index("optimizer")
-warn = csv("training_warnings")
+warn = csv("training_warnings").assign(stage="nested CV")
+_fw = csv("final_selection_inner_results")
+_fw = _fw[_fw.warnings.fillna("") != ""]
+warn = pd.concat([warn, pd.DataFrame({"outer_fold": "–", "candidate": _fw.candidate, "inner_fold": _fw.inner_fold,
+                                      "warnings": _fw.warnings, "stage": "nihai seçim"})], ignore_index=True)
+N_WARN_NESTED = int((warn.stage == "nested CV").sum())
 fsum = csv("final_selection_summary").set_index("candidate")
 fsel = json.loads((R / "final_selection.json").read_text())
 fhp = json.loads((R / "final_hyperparameters.json").read_text())
@@ -283,6 +289,8 @@ def add_page_numbers():
 
 
 # ---------------------------------------------------------------- türetilmiş değerler
+PARAM_MEAN = pd.concat([manres, rndres]).groupby("candidate").n_params.mean()
+inner_all["n_params"] = PARAM_MEAN.reindex(inner_all.index)
 m1, m3, m4, m5, m6 = (inner_all.loc[k] for k in ("M1", "M3", "M4", "M5", "M6"))
 sel_man = oc[oc.method == "manual"].selected_candidate.tolist()
 sel_rnd = oc[oc.method == "random"].selected_candidate.tolist()
@@ -422,11 +430,14 @@ figure("eda_cat", F / "eda_categorical.png", "Kategorik özelliklerin frekanslar
 figure("eda2", F / "eda_correlation.png", "Sayısal özelliklerin Pearson korelasyon matrisi (geliştirme kümesi).", width=11)
 P("EDA bulgularından hareketle nested CV başlamadan önce (EDA commit'i, sonuçlardan önce) şu hipotezler yazılmıştır:",
   )
-bullets([("H1 (ölçekleme, M1–M4): ", "çarpık ve uç değerli özellikler nedeniyle MinMaxScaler, StandardScaler'a göre daha düşük veya eşit iç CV AP verir."),
-         ("H2 (optimizer, M1–M3): ", "aynı LR = 0,001 ile SGD + Momentum daha yavaş yakınsar (daha geç en iyi epoch) ve daha düşük AP verir."),
-         ("H3 (mimari, M1–M5): ", "sinyal az sayıda güçlü ve birbiriyle ilişkili özellikte toplandığı için (64, 32) mimarisi (32,) mimarisine anlamlı katkı sağlamaz."),
-         ("H4 (LR zamanlayıcı, M1–M6): ", "ReduceLROnPlateau kapalıyken AP farkı küçüktür."),
-         ("H5 (referans): ", "doğrusal sinyal baskın olduğundan en iyi MLP Logistic Regression'ı belirgin biçimde geçmez; Dummy AP ≈ prevalans.")])
+HYP_LINES = [re.sub(r"\*\*|`", "", l[2:]).strip()
+             for l in (ROOT / "scripts" / "eda_hypotheses.md").read_text().splitlines() if l.startswith("- **H")]
+for h in HYP_LINES:
+    p = doc.add_paragraph(style="List Bullet")
+    p.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
+    head, _, rest = h.partition(":")
+    p.add_run(head + ":").bold = True
+    p.add_run(rest)
 
 # ---------------------------------------------------------------- 4. Yöntem
 H("4. Yöntem")
@@ -492,7 +503,7 @@ for k in [*(f"M{i}" for i in range(1, 7)), *(f"R{i}" for i in range(1, 7))]:
     rows.append({"Aday": k, "Opt.": OPT[c.optimizer], "LR": f"{c.lr:.2g}".replace(".", ","), "Gizli": hid(c.hidden),
                  "Akt.": c.activation, "WD": ("0" if c.weight_decay == 0 else f"{c.weight_decay:.0e}"), "Batch": int(c.batch_size),
                  "Scaler": SCL[c.scaler], "Drop.": f(c.dropout, 1), "Kırp.": "evet" if c.clip else "hayır",
-                 "Sched.": "açık" if c.scheduler else "kapalı", "Param.": f(int(round(s.n_params))),
+                 "Sched.": "açık" if c.scheduler else "kapalı", "Param.": f(int(round(PARAM_MEAN[k]))),
                  "İç AP ± SD": pm(s.ap_mean, s.ap_sd), "Süre (sn)": f(s.time_mean, 2),
                  "En iyi ep.": f(s.best_epoch_mean, 1)})
 table("cands", "Adaylar ve bütün iç CV eğitimleri üzerinden sonuçlar (candidate_configs.csv, inner_cv_summary_overall.csv; "
@@ -502,13 +513,17 @@ P(f"Hipotezlerin iç CV'deki karşılığı şöyledir. H1: MinMax (M4) ortalama
   f"{f(m1.ap_mean)}; yön hipotezle uyumludur ancak fark SD'nin ({f(m1.ap_sd)}) çok altındadır. H2: SGD (M3) aynı "
   f"LR ile ortalama {f(m3.best_epoch_mean,1)}. epoch'ta en iyi noktaya ulaşırken AdamW (M1) {f(m1.best_epoch_mean,1)}. "
   f"epoch'ta ulaşmış, eğitim süresi {f(m3.time_mean/m1.time_mean,1)} kat uzamıştır; yavaş yakınsama doğrulanmış, "
-  f"fakat AP farkı ({f(m3.ap_mean)} vs {f(m1.ap_mean)}) ihmal edilebilir düzeydedir. SGD'li adayların {len(warn)} iç "
-  f"eğitiminde erken durdurma 150 epoch içinde tetiklenmemiş ve bu eğitimler 'yakınsama tamamlanmamış olabilir' "
-  f"uyarısıyla kaydedilmiştir (training_warnings.csv). H3: (64, 32) mimarisi (M5) parametre sayısını yaklaşık "
+  f"fakat AP farkı ({f(m3.ap_mean)} vs {f(m1.ap_mean)}) ihmal edilebilir düzeydedir. SGD'li adayların nested CV'de {N_WARN_NESTED}, nihai "
+  f"seçimde {len(warn) - N_WARN_NESTED} iç eğitiminde erken durdurma 150 epoch içinde tetiklenmemiş ve bu eğitimler "
+  f"'yakınsama tamamlanmamış olabilir' uyarısıyla kaydedilmiştir (Ek B). H3: (64, 32) mimarisi (M5) parametre sayısını yaklaşık "
   f"{f(m5.n_params/m1.n_params,1)} katına çıkarmış, AP'yi artırmamıştır ({f(m5.ap_mean)}). H4: "
   + (f"M6'nın sonuçları M1 ile birebir aynıdır. Erken durdurma ortalama {f(m1.stop_epoch_mean,1)}. epoch'ta "
-     f"tetiklendiği ve ilk LR düşüşü ancak en iyi epoch'tan en az altı epoch sonra gelebildiği için zamanlayıcı geri "
-     f"yüklenen en iyi ağırlıkları hiç etkilememiştir; bu düzende H4 geçerli bir test elde edememiştir."
+     f"tetiklenmiş, ilk LR düşüşü ise en iyi epoch'tan en az altı epoch sonra gelebildiği için nested CV'deki dokuz "
+     f"eğitimin hiçbirinde zamanlayıcı geri yüklenen en iyi ağırlıkları değiştirmemiştir. M6'da erken durdurma da "
+     f"aynı epoch'ta ({f(m6.stop_epoch_mean,1)}) tetiklenmiştir; dolayısıyla H4'ün 'izleme kaybı daha gürültülü olur "
+     f"ve erken durdurma daha erken tetiklenir' öngörüsü yanlışlanmış, AP farkı sıfır çıkmıştır. Tek istisna nihai "
+     f"seçim iç CV'sidir: bir katta LR düşüşü en iyi epoch'tan önce gerçekleşmiş ve M1 ile M6 küçük bir farkla "
+     f"ayrışmıştır ({f(fsum.loc['M1','ap_mean'])} ve {f(fsum.loc['M6','ap_mean'])} ortalama AP)."
      if same_m1_m6 else f"M6 ortalama AP'si {f(m6.ap_mean)}'dir.")
   + f" Optimizer bazında ortalama eğitim süreleri {label('t','opt')}'te verilmiştir; bütçe eşitliği aday sayısına "
   f"ilişkindir, SGD'nin süresi Adam/AdamW'nin yaklaşık {f(optsum.loc['sgd','time_mean']/optsum.loc['adamw','time_mean'],1)} katıdır.")
@@ -541,7 +556,7 @@ table("osum", "Dış CV özeti: ortalama ± SD (n = 3 kat; outer_cv_summary.csv)
                     **{lab: [pm(osum.loc[m, f'{k}_mean'], osum.loc[m, f'{k}_sd']) for m in ("manual", "random", "logreg", "dummy")]
                        for k, lab in mets[:6]}}), size=7.5)
 P(f"Manuel ve otomatik arama dış CV'de neredeyse aynı AP'yi vermiştir ({f(osum.loc['manual','ap_mean'])} ve "
-  f"{f(osum.loc['random','ap_mean'])}); fark, kat SD'lerinin (≈ {f(osum.loc['manual','ap_sd'],2)}) on katından daha "
+  f"{f(osum.loc['random','ap_mean'])}); fark, kat SD'lerinin (≈ {f(osum.loc['manual','ap_sd'],2)}) onda birinden "
   f"küçüktür. Logistic Regression ({f(osum.loc['logreg','ap_mean'])}) iki aramayla aynı düzeydedir ve eşik 0,50'de "
   f"daha yüksek duyarlılık ve F1 vermiştir. Dummy AP'si prevalansa eşittir ve ROC-AUC = 0,5'tir; MLP'ler bu tabanın "
   f"yaklaşık {f(osum.loc['random','ap_mean']/osum.loc['dummy','ap_mean'],1)} katı AP elde etmiştir. H5 desteklenmiştir. "
@@ -615,16 +630,19 @@ P(f"Hiperparametre etkileri. Sabit seed ve aynı katlarla yapılan tek faktörl�
   f"değişmiştir (Ek A). Bu küçük veri setinde (iç fit alt kümesi ≈ 1.240 satır, ≈ 135 pozitif) seçim gürültüsü "
   f"hiperparametre etkisinden büyüktür; seçilen adayın katlara göre değişmesi bunun doğrudan sonucudur. En büyük ve "
   f"tutarlı etki optimizer'ın yakınsama hızında görülmüştür: aynı LR'de SGD + Momentum yaklaşık on kat daha fazla "
-  f"epoch gerektirmiş, bazı eğitimlerde 150 epoch sınırına ulaşmıştır; otomatik aramadaki geniş SGD LR aralığı "
-  f"(R2, LR ≈ {f(cands.loc['R2','lr'],3)}) bu sorunu gidermiş ve en iyi epoch'u ≈ {f(inner_all.loc['R2','best_epoch_mean'],0)}'e "
-  f"indirmiştir. Adam ile AdamW aynı WD ile pratikte aynı sonucu vermiştir; L2 cezasının ayrık uygulanması bu "
+  f"epoch gerektirmiş, bazı eğitimlerde 150 epoch sınırına ulaşmıştır. Otomatik aramada daha yüksek LR çekilen "
+  f"SGD adayı R2'de (LR ≈ {f(cands.loc['R2','lr'],3)}) en iyi epoch ≈ {f(inner_all.loc['R2','best_epoch_mean'],0)}'e inmiş; "
+  f"aynı genişletilmiş aralıktan düşük LR çekilen R1 (LR ≈ {f(cands.loc['R1','lr'],4)}) ise hâlâ ≈ "
+  f"{f(inner_all.loc['R1','best_epoch_mean'],0)} epoch gerektirmiştir. Belirleyici olan aralığın kendisi değil, "
+  f"çekilen LR'nin büyüklüğüdür. Adam ile AdamW aynı WD ile pratikte aynı sonucu vermiştir; L2 cezasının ayrık uygulanması bu "
   f"ölçekte fark yaratmamıştır. Ölçekleyiciler arasında belirgin fark yoktur.")
 P(f"Aşırı öğrenme ve yakınsama. Adam/AdamW eğitimlerinde izleme kaybı genellikle ilk 5–20 epoch'ta minimuma "
   f"ulaşırken eğitim kaybı düşmeye devam etmiştir ({label('s','hist')}, {label('s','fcurve')}); erken durdurma ve en "
-  f"iyi ağırlıkların geri yüklenmesi aşırı öğrenmeyi sınırlamıştır. Daha büyük ağlar (M5, R2 ≈ 16 bin parametre) "
-  f"daha erken durmuş ve AP kazancı sağlamamıştır; gereksiz karmaşıklık bu veri için gerekçelendirilemez. "
+  f"iyi ağırlıkların geri yüklenmesi aşırı öğrenmeyi sınırlamıştır. Daha büyük ağlardan M5 (64, 32) daha erken durmuş "
+  f"(ortalama en iyi epoch {f(m5.best_epoch_mean,1)}), R2 (≈ {f(int(round(PARAM_MEAN['R2'])))} parametre) ise M1'e yakın "
+  f"epoch'ta durmuştur; ikisi de AP kazancı sağlamamıştır; gereksiz karmaşıklık bu veri için gerekçelendirilemez. "
   f"ReduceLROnPlateau, patience 5 ile erken durdurma patience 15 birleştiğinde LR'yi çoğunlukla en iyi epoch'tan "
-  f"sonra düşürmüş, bu yüzden M6 karşılaştırması etkisiz kalmıştır; zamanlayıcının etkisini ölçmek için daha uzun "
+  f"sonra düşürmüş, bu yüzden nested CV'de M6 karşılaştırması etkisiz kalmıştır; zamanlayıcının etkisini ölçmek için daha uzun "
   f"bir erken durdurma sabrı veya daha yüksek başlangıç LR'si gerekir.")
 P(f"Genelleme. Seçilen yöntemin dış CV AP'si ({pm(osum.loc[fsel['final_method'],'ap_mean'], osum.loc[fsel['final_method'],'ap_sd'])}), "
   f"nihai seçim iç CV'si ({f(fsum.loc[FC,'ap_mean'])}) ve bağımsız test AP'si ({f(tm.loc[MLPK,'ap'])}) birbiriyle "
@@ -658,9 +676,9 @@ P(f"Sızıntısız kat içi ön işleme, aynı katları kullanan iki ayrı arama
   f"MLP, Bank Marketing verisinde dış CV'de ≈ {f(osum.loc['random','ap_mean'],2)} AP (Dummy ≈ {f(osum.loc['dummy','ap_mean'],2)}) "
   f"ve bağımsız testte {f(tm.loc[MLPK,'ap'])} AP elde etmiştir. Manuel ve otomatik arama arasında, ayrıca en iyi MLP ile "
   f"Logistic Regression arasında, katlar arası değişkenliği aşan bir fark bulunmamıştır. Kanıta dayalı en sağlam "
-  f"bulgular şunlardır: (i) aynı LR'de SGD + Momentum Adam/AdamW'ye göre belirgin biçimde yavaş yakınsar, daha geniş "
-  f"LR aralığı bunu giderir; (ii) daha büyük mimariler bu veri boyutunda kazanç sağlamaz; (iii) bu düzende LR "
-  f"zamanlayıcısı erken durdurma nedeniyle etkisiz kalmıştır. Uygulamada, yorumlanabilirliği ve eşdeğer başarısı "
+  f"bulgular şunlardır: (i) aynı LR'de SGD + Momentum Adam/AdamW'ye göre belirgin biçimde yavaş yakınsar, yeterince yüksek "
+  f"bir LR (R2'de ≈ {f(cands.loc['R2','lr'],3)}) bunu giderir; (ii) daha büyük mimariler bu veri boyutunda kazanç sağlamaz; (iii) bu düzende LR "
+  f"zamanlayıcısı, LR'yi çoğunlukla en iyi epoch'tan sonra düşürdüğü için sonuçları neredeyse hiç değiştirmemiştir. Uygulamada, yorumlanabilirliği ve eşdeğer başarısı "
   f"nedeniyle doğrusal model güçlü bir aday olarak kalmaktadır; MLP'nin avantajı için daha büyük veri veya zamana "
   f"göre doğrulama gereklidir.")
 H("Kaynakça")
@@ -688,9 +706,11 @@ table("appA", "Her dış katta adayların iç CV ortalama AP ± SD'si (n = 3 iç
                     "Süre (sn)": ii.time_mean.map(lambda v: f(v, 2)), "En iyi epoch": ii.best_epoch_mean.map(lambda v: f(v, 1)),
                     "Seçim": ii.selected.map(lambda b: "✓" if b else "")}), size=7.5, widths=[1.5, 2, 1.5, 3, 2, 2, 1.3])
 H("Ek B. Uyarı veren eğitimler, donanım ve yazılım")
-table("warn", "Uyarı veren iç CV eğitimleri (training_warnings.csv). Başarısız (NaN kayıplı) eğitim yoktur.",
-      pd.DataFrame({"Dış kat": warn.outer_fold, "Aday": warn.candidate, "İç kat": warn.inner_fold, "Uyarı": warn.warnings}),
-      size=7.5, widths=[1.5, 1.5, 1.5, 11])
+P(f"Uyarı veren eğitim sayısı: {len(warn)} (nested CV iç eğitimleri: {N_WARN_NESTED}; tüm geliştirmede nihai "
+  f"seçim iç CV'si: {len(warn) - N_WARN_NESTED}). Dış kat yeniden eğitimleri ve nihai modeller uyarı vermemiştir.")
+table("warn", "Uyarı veren eğitimler (training_warnings.csv, final_selection_inner_results.csv). Başarısız (NaN kayıplı) eğitim yoktur.",
+      pd.DataFrame({"Aşama": warn.stage, "Dış kat": warn.outer_fold, "Aday": warn.candidate, "İç kat": warn.inner_fold,
+                    "Uyarı": warn.warnings}), size=7.5, widths=[2.0, 1.4, 1.2, 1.2, 10.8])
 P(f"Donanım ve yazılım: {env['platform']}, {env['cpu_count']} CPU çekirdeği (GPU kullanılmadı; PyTorch {env['torch_threads']} "
   f"iş parçacığı), Python {env['python']}, PyTorch {env['torch']}, scikit-learn {env['sklearn']}, pandas {env['pandas']}, "
   f"NumPy {env['numpy']}. 108 iç CV eğitiminin toplam saf eğitim süresi {f(total_train,1)} sn'dir. Kod, notebook'lar, "

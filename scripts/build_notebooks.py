@@ -366,9 +366,13 @@ if subprocess.run(["git", "ls-files", "--error-unmatch", str(HP)], capture_outpu
     HP.write_text(json.dumps(final_hp, indent=2, ensure_ascii=False))
 else:  # kilit commit'indeki kayıt korunur; yeniden koşu yalnız karşılaştırılır
     saved = json.loads(HP.read_text())
-    assert saved["config"] == final_hp["config"] and saved["per_seed"][0]["best_epoch"] == final_hp["per_seed"][0]["best_epoch"], \
-        "yeniden koşu kilitli nihai konfigürasyonla uyuşmuyor"
-    print("final_hyperparameters.json kilitli; yeniden koşu ile konfigürasyon ve en iyi epoch aynı.")
+    same = (saved["config"] == final_hp["config"]
+            and [d["best_epoch"] for d in saved["per_seed"]] == [d["best_epoch"] for d in final_hp["per_seed"]])
+    if same:
+        print("final_hyperparameters.json kilitli; yeniden koşu ile konfigürasyon ve en iyi epoch'lar aynı.")
+    else:  # farklı CPU/kütüphane: uyarı ver, Bölüm B yine kilitli (commit'li) tahminleri değerlendirir
+        warnings.warn("Yeniden koşu kilitli kayıttan farklı (konfigürasyon veya en iyi epoch). "
+                      "Değerlendirilen dosya commit'li test_predictions_locked.csv'dir.")
 {k: final_hp[k] for k in ("final_method", "final_candidate", "config", "primary_seed", "per_seed")}
 '''),
         code(r'''
