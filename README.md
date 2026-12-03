@@ -37,13 +37,33 @@ pip install -r requirements.txt
 ```
 
 ```bash
-pytest -q                                              # 55 birim/entegrasyon testi
+pytest -q                                              # 82 birim/entegrasyon testi
 python -m ysa.search                                   # (gerekirse) configs/ JSON'larını yeniden üretir
 python scripts/run_notebooks.py notebooks/01_eda.ipynb notebooks/02_nested_cv.ipynb notebooks/03_final_test.ipynb
 python report/build_report.py && soffice --headless --convert-to pdf report/rapor.docx && mv rapor.pdf report.pdf
 ```
 
 (`python -m ysa.search` için `PYTHONPATH=src` gerekir; `pytest` bunu `pyproject.toml` üzerinden ayarlar.)
+
+### Sıfırdan (kendi kilidinizle) çalıştırma
+
+Depodaki kilitli dosya hiçbir koşuda ezilmez. Bütün protokolü baştan, kendi kilit commit'inizle yürütmek için:
+
+```bash
+git rm -q results/test_predictions_locked.csv results/final_hyperparameters.json
+python scripts/run_notebooks.py notebooks/01_eda.ipynb notebooks/02_nested_cv.ipynb
+python scripts/run_notebooks.py --stop-before-tag part-b notebooks/03_final_test.ipynb
+```
+
+```bash
+git add results/test_predictions_locked.csv results/final_hyperparameters.json && git commit -m "lock: etiketsiz test tahminleri"
+```
+
+```bash
+python scripts/run_notebooks.py notebooks/03_final_test.ipynb
+```
+
+Son adım Bölüm A'yı yeniden çalıştırır (kilit artık var, ezilmez) ve Bölüm B'de test metriklerini hesaplar. Depo zip olarak indirildiyse git olmadığı için `assert_committed` açık bir hata verir ve test etiketleri okunmaz; protokol için `git clone` kullanın.
 
 **Kilitli test protokolü:** `03_final_test` Bölüm A, etiket sütunu içermeyen `results/test_predictions_locked.csv` dosyasını yazar; bu dosya ayrı bir commit ile gönderilmiştir (`1614b4e`, *lock: etiketsiz test tahminleri*). Bölüm B, `assert_committed` ile dosyanın commit'li ve değişmemiş olduğunu doğrulamadan test etiketlerini okumaz. Kilit zaten commit'li olduğunda notebook yeniden çalıştırılırsa kilitli dosya ezilmez; tahminler `test_predictions_rerun.csv`'ye yazılıp karşılaştırılır (bu ortamda en büyük fark 1e-16).
 
@@ -90,5 +110,7 @@ Sonuçlar şu ortamda üretildi (`results/environment.json`): Linux x86_64, 4 CP
 | numpy | 2.5.3 |
 | matplotlib | 3.11.2 |
 | python-docx | 1.2.0 |
+
+**Kayıt notu:** Eşitlik bozucunun 'daha kısa süre'den 'daha az parametre, sonra aday sırası' kuralına geçişi, dış sonuçlara bakılmadan yapılmış olsa da nested CV sonuçlarıyla aynı commit'te (`397cbba`) gönderilmiştir; gerekçe raporun Bölüm 4.1'indedir.
 
 Aynı makinede nested CV iki kez çalıştırılıp eğitim süreleri dışındaki bütün çıktıların birebir aynı olduğu doğrulanmıştır. Farklı CPU'larda kayan nokta farkları çok küçük sayısal sapmalara yol açabilir.
