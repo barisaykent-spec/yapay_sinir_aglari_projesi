@@ -5,6 +5,7 @@ import io
 import urllib.request
 import zipfile
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 import pandas as pd
@@ -89,3 +90,21 @@ def save_split(dev_idx, test_idx, y: pd.Series, path: Path) -> None:
         summ.append({"partition": part, "n": len(g), "n_pos": int(g.y.sum()),
                      "pos_rate": g.y.mean()})
     pd.DataFrame(summ).to_csv(path.parent / "dataset_split_summary.csv", index=False)
+
+
+def load_split(seed: int, save_path: Path | None = None) -> SimpleNamespace:
+    """İndir → hazırla → stratified böl. save_path varsa: yoksa yazar, varsa aynı
+    bölünmeyi verdiğini doğrular (notebook'lar arası tutarlılık)."""
+    X, y, report = prepare(load_raw(download_data()))
+    dev_idx, test_idx = holdout_split(X, y, seed)
+    if save_path is not None:
+        save_path = Path(save_path)
+        if save_path.exists():
+            saved = pd.read_csv(save_path)
+            if not (np.array_equal(np.sort(saved.loc[saved.partition == "development", "orig_index"]), dev_idx)
+                    and np.array_equal(np.sort(saved.loc[saved.partition == "test", "orig_index"]), test_idx)):
+                raise RuntimeError(f"{save_path} mevcut bölünmeyle uyuşmuyor")
+        else:
+            save_split(dev_idx, test_idx, y, save_path)
+    return SimpleNamespace(X=X, y=y, report=report, dev_idx=dev_idx, test_idx=test_idx,
+                           X_dev=X.loc[dev_idx], y_dev=y.loc[dev_idx])

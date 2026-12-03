@@ -71,3 +71,19 @@ def test_save_split(prepared, tmp_path):
     assert (df.partition == "test").sum() == len(test)
     summ = pd.read_csv(tmp_path / "dataset_split_summary.csv")
     assert set(summ.partition) == {"development", "test", "all"}
+
+
+def test_load_split_roundtrip(tmp_path):
+    from ysa.data import load_split
+    p = tmp_path / "dataset_split.csv"
+    a = load_split(31085, save_path=p)
+    assert p.exists()
+    b = load_split(31085, save_path=p)  # mevcut dosyayla tutarlılığı doğrular
+    np.testing.assert_array_equal(a.dev_idx, b.dev_idx)
+    assert len(a.dev_idx) + len(a.test_idx) == len(a.X) == 4100
+    assert a.X_dev.index.equals(a.X.loc[a.dev_idx].index) and len(a.y_dev) == len(a.dev_idx)
+    df = pd.read_csv(p)
+    df.loc[0, "partition"] = "test" if df.loc[0, "partition"] == "development" else "development"
+    df.to_csv(p, index=False)
+    with pytest.raises(RuntimeError):
+        load_split(31085, save_path=p)

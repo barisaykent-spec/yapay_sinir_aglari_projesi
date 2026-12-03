@@ -1,0 +1,22 @@
+column,type,group,description,dtype,n_unique,n_missing
+age,sayısal,müşteri,Yaş,int64,66.0,0.0
+job,kategorik,müşteri,Meslek türü,str,12.0,0.0
+marital,kategorik,müşteri,Medeni durum,str,4.0,0.0
+education,kategorik,müşteri,Eğitim düzeyi,str,8.0,0.0
+default,kategorik,müşteri,Temerrüde düşmüş kredisi var mı?,str,3.0,0.0
+housing,kategorik,müşteri,Konut kredisi var mı?,str,3.0,0.0
+loan,kategorik,müşteri,Bireysel kredisi var mı?,str,3.0,0.0
+contact,kategorik,son temas,İletişim türü (cellular/telephone),str,2.0,0.0
+month,kategorik,son temas,Son temasın ayı,str,10.0,0.0
+day_of_week,kategorik,son temas,Son temasın haftanın günü,str,5.0,0.0
+duration,sayısal,son temas,"Son görüşme süresi (sn) — görüşmeden önce bilinmez, ÇIKARILDI",int64,757.0,0.0
+campaign,sayısal,kampanya,Bu kampanyada bu müşteriyle yapılan temas sayısı (son temas dahil),int64,24.0,0.0
+pdays,sayısal,kampanya,Önceki kampanyadaki son temastan bu yana geçen gün (999 = hiç temas yok),int64,17.0,0.0
+previous,sayısal,kampanya,Bu kampanyadan önce yapılan temas sayısı,int64,7.0,0.0
+poutcome,kategorik,kampanya,Önceki kampanyanın sonucu,str,3.0,0.0
+emp.var.rate,sayısal,makroekonomik,İstihdam değişim oranı (çeyreklik),float64,10.0,0.0
+cons.price.idx,sayısal,makroekonomik,Tüketici fiyat endeksi (aylık),float64,26.0,0.0
+cons.conf.idx,sayısal,makroekonomik,Tüketici güven endeksi (aylık),float64,26.0,0.0
+euribor3m,sayısal,makroekonomik,3 aylık Euribor faizi (günlük),float64,213.0,0.0
+nr.employed,sayısal,makroekonomik,Çalışan sayısı (çeyreklik),float64,11.0,0.0
+y,ikili hedef,hedef,"Müşteri vadeli mevduat açtı mı? (yes=1, no=0)",,,
