@@ -25,8 +25,8 @@ ROOT = Path(__file__).resolve().parents[1]
 R, F = ROOT / "results", ROOT / "figures"
 OUT = ROOT / "report" / "rapor.docx"
 
-AUTHOR = "Barış Aykent"
-STUDENT_NO = "[öğrenci numarası]"
+AUTHOR = "Barış Refik Aykent"
+STUDENT_NO = "244329058"
 COURSE = "Yapay Sinir Ağları — Yüksek Lisans Ara Sınav Projesi"
 REPO = "https://github.com/barisaykent-spec/yapay_sinir_aglari_projesi"
 
