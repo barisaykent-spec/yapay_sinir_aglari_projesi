@@ -1,0 +1,264 @@
+<title>MLP Deney Simülatörü</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: an analyst's lab bench for Barış's MLP midterm
+   IDEA a pipeline route with eight stations; each station is a working instrument on the real data
+   PICTURE the route map at top (stations with real counts), then a live chart per station
+   COLOUR deep sea ground, sky for the MLP, signal pink for the selected/critical, pale steel for references
+   TYPE Hanken Grotesk 300 large titles + Hanken Grotesk text
+   LAYOUT laptop: text column left, instrument right per station; phone: stacked title, picture, controls */
+:root{color-scheme:dark;--bg:#0a2540;--panel:#0f2f52;--line:#24496f;--ink:#ffffff;--mute:#a9c1dc;--sky:#8fd3ff;--pink:#ff5c8a;--ref:#c9d6e6}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip;margin:0}
+.band{padding-block:clamp(24px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-weight:300;font-size:clamp(34px,5vw,52px);line-height:1.05;letter-spacing:-.02em;margin:0 0 12px}
+h2{font-weight:300;font-size:clamp(26px,3.4vw,36px);line-height:1.1;letter-spacing:-.02em;margin:0 0 10px}
+h3{font-size:17px;margin:18px 0 6px;font-weight:600}
+p{margin:0 0 12px;max-width:68ch}
+.lead{font-size:18px;color:var(--mute)}
+.lead b{color:var(--ink)}
+.route{display:flex;gap:0;overflow-x:auto;scroll-snap-type:x mandatory;margin-top:22px;padding-bottom:6px}
+.stop{flex:1 0 128px;scroll-snap-align:start;position:relative;padding:34px 10px 0 0;color:var(--ink);text-decoration:none}
+.stop::before{content:"";position:absolute;top:13px;left:0;right:0;height:3px;background:var(--line)}
+.stop::after{content:"";position:absolute;top:6px;left:0;width:17px;height:17px;border-radius:50%;background:var(--bg);border:3px solid var(--sky)}
+.stop:hover::after,.stop:focus-visible::after{background:var(--sky)}
+.stop.hot::after{border-color:var(--pink);background:var(--pink)}
+.stop b{display:block;font-size:15px}
+.stop span{display:block;font-size:13px;color:var(--mute);line-height:1.35}
+.nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+.nav .wrap{display:flex;gap:4px;overflow-x:auto;padding-block:8px}
+.nav a{color:var(--mute);text-decoration:none;font-size:14px;padding:6px 10px;border-radius:6px;white-space:nowrap}
+.nav a:hover{color:var(--ink);background:var(--panel)}
+body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:6}
+section{border-top:1px solid var(--line)}
+.grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(20px,3vw,44px);align-items:start}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px}
+.fig{position:relative;min-height:320px}
+.fig.s{min-height:220px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{fill:var(--mute);font:13px "Hanken Grotesk",sans-serif;paint-order:stroke;stroke:var(--panel);stroke-width:4px}
+.ctl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-bottom:12px}
+.ctl label{font-size:14px;color:var(--mute);display:flex;gap:8px;align-items:center}
+select,input[type=number]{font:16px "Hanken Grotesk",sans-serif;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:7px 9px;min-height:40px}
+input[type=range]{accent-color:var(--pink);width:180px;height:32px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden}
+.seg button{font:14px "Hanken Grotesk",sans-serif;background:transparent;color:var(--mute);border:0;padding:9px 12px;min-height:40px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--sky);color:var(--bg);font-weight:600}
+.btn{font:600 15px "Hanken Grotesk",sans-serif;background:var(--pink);color:#fff;border:0;border-radius:7px;padding:10px 16px;min-height:42px;cursor:pointer}
+.btn:active{transform:translateY(1px)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5em,1fr));gap:10px;margin:10px 0}
+.kpi{border-left:3px solid var(--line);padding:2px 0 2px 10px}
+.kpi b{display:block;font-size:24px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.kpi span{font-size:13px;color:var(--mute)}
+.kpi.p{border-color:var(--pink)}.kpi.s{border-color:var(--sky)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{font-weight:600;color:var(--mute);text-align:left}
+th,td{padding:7px 8px;border-bottom:1px solid var(--line)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.sel td{color:var(--pink);font-weight:600}
+.note{font-size:14px;color:var(--mute);border-left:3px solid var(--pink);padding:4px 0 4px 12px;margin:12px 0;max-width:68ch}
+.rule{font-size:14px;border-left:3px solid var(--sky);padding:4px 0 4px 12px;margin:12px 0;color:var(--ink);max-width:68ch}
+.units{display:grid;grid-template-columns:repeat(25,1fr);gap:3px;max-width:460px}
+.units i{aspect-ratio:1;border-radius:50%;background:var(--line)}
+.units i.y{background:var(--pink)}
+.cm{display:grid;grid-template-columns:auto 1fr 1fr;gap:4px;font-size:14px;max-width:320px}
+.cm div{padding:10px 8px;text-align:center;border-radius:6px;font-variant-numeric:tabular-nums}
+.cm .h{color:var(--mute);font-size:13px;padding:4px}
+.cm .c{background:var(--bg);border:1px solid var(--line);font-size:20px;font-weight:600}
+.cm .c small{display:block;font-size:12px;font-weight:400;color:var(--mute)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--mute);margin-top:6px}
+.legend i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:6px}
+#load{color:var(--mute)}
+footer{color:var(--mute);font-size:14px}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}input[type=range]{width:140px}}
+</style>
+
+<header class="band"><div class="wrap">
+<h1>MLP Deney Simülatörü</h1>
+<p class="lead">Barış, bu sayfa ödevindeki sürecin sekiz adımını <b>gerçek veri ve gerçek sonuçlarla</b> oynatır: UCI Bank Marketing geliştirme kümesi, 12 adayın kaydedilmiş eğitim geçmişleri ve kilitli test tahminleri. Sonuç: <b>seçilen model R6, test AP 0,413</b>; Logistic Regression 0,401. İkisi aynı düzeyde.</p>
+<nav class="route" id="route" aria-label="Süreç adımları"></nav>
+<p id="load">Veri yükleniyor…</p>
+</div></header>
+
+<div class="nav"><div class="wrap" id="nav"></div></div>
+
+<section id="veri" class="band"><div class="wrap grid">
+<div><h2>1 · Veri ve bölme</h2>
+<p>4.119 satırdan <b>duration</b> çıkarıldı (görüşme bitmeden bilinmez, hedef sızıntısıdır). Ardından birebir aynı 19 satır silindi. Kalan 4.100 satır sınıf oranı korunarak (stratified) %80 geliştirme, %20 bağımsız test olarak ayrıldı.</p>
+<div class="rule">Kural: test kümesi EDA, ölçekleyici öğrenimi, model veya eşik seçimi için kullanılmaz. Yalnız kilit commit'inden sonra bir kez açılır.</div>
+<h3>Dengesizlik neden önemli?</h3>
+<p>Her müşteriye "hayır" diyen bir model ne kadar başarılı görünür? Düğmeye bas.</p>
+<div class="seg" id="dumSeg"><button aria-pressed="true" data-v="0">Gerçek oran</button><button aria-pressed="false" data-v="1">"Hep hayır" modeli</button></div>
+<div class="kpis" id="dumK"></div>
+</div>
+<div class="panel"><div id="funnel"></div><h3>100 müşteride kaç "evet" var?</h3><div class="units" id="units"></div><p style="font-size:13px;color:var(--mute);margin-top:8px">Pembe = vadeli mevduat açan (y = 1). Geliştirme kümesinde 3.280 kişiden 360'ı.</p></div>
+</div></section>
+
+<section id="seed" class="band"><div class="wrap grid">
+<div><h2>2 · Seed türetme</h2>
+<p>Temel seed, öğrenci numarasının son beş hanesine 2026 eklenerek bulunur. Her alt seed bundan sabit bir ofsetle türetilir. Böylece aynı numara her zaman aynı bölmeyi, aynı katları ve aynı ağırlık başlangıcını üretir.</p>
+<label class="ctl" style="color:var(--mute)">Öğrenci numarası <input type="number" id="sno" value="244329058" inputmode="numeric" style="width:12em"></label>
+<p class="note">Numarayı değiştirince bütün seed'ler değişir. Ödevde kullanılan değer 244329058 → 31084.</p></div>
+<div class="panel scroll"><table id="seedT"></table></div>
+</div></section>
+
+<section id="onisleme" class="band"><div class="wrap grid">
+<div><h2>3 · Kat içi ön işleme</h2>
+<p>Sayısal özellikler sırayla <b>medyanla tamamlanır</b>, isteğe bağlı olarak <b>%1–%99 yüzdeliklerinde kırpılır</b>, sonra <b>ölçeklenir</b>. pdays = 999 "daha önce temas yok" demektir: silinmedi, pdays_never göstergesine çevrildi, pdays ise eksik sayılıp medyanla dolduruldu.</p>
+<div class="ctl"><label>Özellik <select id="ppCol"></select></label></div>
+<div class="ctl"><div class="seg" id="ppSc"><button aria-pressed="true" data-v="standard">Standard</button><button aria-pressed="false" data-v="minmax">MinMax</button><button aria-pressed="false" data-v="robust">Robust</button></div>
+<label><input type="checkbox" id="ppClip"> Kırpma (%1–%99)</label></div>
+<div id="ppStats"></div>
+<div class="note">Gerçek koşuda bu istatistikler her katın yalnız <b>fit alt kümesinde</b> öğrenilir; izleme, doğrulama ve test kümelerine sadece uygulanır. Burada anlaşılır olsun diye tüm geliştirme kümesi kullanıldı.</div></div>
+<div class="panel"><div class="two"><div><h3 style="margin-top:0">Ham değer</h3><div class="fig s" id="hRaw"></div></div><div><h3 style="margin-top:0">Dönüşmüş değer</h3><div class="fig s" id="hT"></div></div></div>
+<p class="note" style="margin-top:10px">Ölçekleyiciyi değiştirince histogramın <b>şekli değişmez, yalnız eksendeki sayılar değişir</b>. Bu doğru davranış: üç ölçekleyici de doğrusal dönüşümdür (önce bir sayı çıkar, sonra bir sayıya böl). Şekli değiştiren tek adım <b>kırpma</b>dır; kutuyu işaretle, sağdaki uzun kuyruk kesilir.</p>
+<h3>Üç ölçekleyici aynı eksende</h3><div class="fig s" id="hAll" style="min-height:200px"></div>
+<p style="font-size:13px;color:var(--mute);margin-top:8px">Kutu = çeyrekler (Q1–Q3), çizgi = %1–%99, noktalar = min ve max, dikey çizgi = medyan. Farkı burada görürsün: MinMax her şeyi [0, 1] aralığına sıkıştırır, bu yüzden tek bir uç değer bütün veriyi 0'a yakın bir yere iter. Standard ve Robust değerleri 0 çevresine yayar. Standard = z-skoru (standardizasyon). MinMax = [0, 1] aralığı (normalizasyon). Robust = medyan ve IQR; uç değerlerden az etkilenir.</p></div>
+</div></section>
+
+<section id="egitim" class="band"><div class="wrap grid">
+<div><h2>4 · Eğitim, erken durdurma, LR</h2>
+<p>Her eğitimde iç eğitim verisinin %15'i <b>izleme kümesi</b> olarak ayrılır. Eğitimi bu kümedeki BCE kaybı kontrol eder: kayıp 15 epoch iyileşmezse durur ve en iyi ağırlıklar geri yüklenir. Adayı seçen metrik ise ayrı iç doğrulama katındaki <b>AP</b>'dir.</p>
+<div class="ctl"><label>Aday <select id="trC"></select></label><label>İç kat <select id="trF"><option>1</option><option>2</option><option>3</option></select></label></div>
+<div class="ctl"><label>Erken durdurma sabrı <input type="range" id="trP" min="1" max="15" value="15"> <b id="trPv">15</b></label></div>
+<div class="ctl"><label>LR azaltma çarpanı <input type="range" id="trSf" min="1" max="9" value="5"> <b id="trSfv">0,5</b></label><label>LR sabrı <input type="range" id="trSp" min="1" max="10" value="5"> <b id="trSpv">5</b></label></div>
+<div class="kpis" id="trK"></div>
+<p class="note">Kayıtlar 15 sabırla tutulduğu için daha büyük sabır simüle edilemez. LR simülasyonunda eğri sabit tutulur; gerçek eğitimde LR düşünce kayıp eğrisi de değişirdi.</p></div>
+<div class="panel"><div class="fig" id="trFig"></div><div class="legend"><span><i style="background:var(--ref)"></i>Eğitim kaybı</span><span><i style="background:var(--sky)"></i>İzleme kaybı</span><span><i style="background:var(--pink)"></i>En iyi epoch ve durma (seçtiğin sabırla)</span></div>
+<h3>Öğrenme oranı</h3><div class="fig s" id="lrFig"></div><div class="legend"><span><i style="background:var(--mute)"></i>Kaydedilen LR</span><span><i style="background:var(--pink)"></i>Seçtiğin ayarlarla LR</span></div></div>
+</div></section>
+
+<section id="arama" class="band"><div class="wrap grid">
+<div><h2>5 · Manuel ve otomatik arama</h2>
+<p>M1–M6 hipotezlere dayanır ve M1'den tek bir faktör değiştirir. R1–R6 Random Search ile, her optimizer için tam iki aday olacak şekilde örneklendi. Hepsi nested CV başlamadan önce commit'lendi. Grafik, tüm geliştirme kümesindeki yeni iç CV'nin (3 kat) ortalama AP ± SD değerleridir.</p>
+<h3>Seçim kuralını değiştir</h3>
+<div class="seg" id="ruleSeg" style="flex-wrap:wrap"><button aria-pressed="true" data-v="ap">En yüksek ort. AP</button><button aria-pressed="false" data-v="cons">Ort. AP − SD</button><button aria-pressed="false" data-v="fast">En hızlı</button></div>
+<div class="kpis" id="ruleK"></div>
+<div class="rule" id="ruleTxt"></div></div>
+<div class="panel"><div class="fig" id="srFig" style="min-height:420px"></div></div>
+</div>
+<div class="wrap panel scroll" style="margin-top:20px"><table id="candT"></table></div></section>
+
+<section id="nested" class="band"><div class="wrap grid">
+<div><h2>6 · İç içe çapraz doğrulama</h2>
+<p>Geliştirme kümesi 3 dış kata ayrılır. Her dış eğitim kümesinde 12 aday 3 iç katta eğitilir (toplam 108 eğitim). Her arama kendi kazananını seçer; kazanan dış eğitim kümesinde yeniden eğitilir ve dış değerlendirme katında <b>yalnız bir kez</b> ölçülür.</p>
+<div class="ctl"><label>Dış kat</label><div class="seg" id="ofSeg"><button aria-pressed="true" data-v="1">1</button><button aria-pressed="false" data-v="2">2</button><button aria-pressed="false" data-v="3">3</button></div></div>
+<div id="ofK" class="kpis"></div>
+<p class="note">Seçilen aday kattan kata değişir (ör. M3, M5, R1, R6). Dış skorlar arama <b>yönteminin</b> genelleme başarısını ölçer, tek bir konfigürasyonunkini değil.</p></div>
+<div class="panel"><div class="fig" id="ofFig" style="min-height:360px"></div></div>
+</div>
+<div class="wrap grid" style="margin-top:24px"><div><h3>Üç dış katın özeti</h3><p>Noktalar katları, çizgi ortalamayı gösterir. Manuel, otomatik arama ve Logistic Regression aynı düzeyde; Dummy (her zaman prevalans) 0,11'de kalıyor. n = 3 kat bağımsız tekrar değildir; SD'yi güven aralığı gibi yorumlama.</p>
+<div class="ctl"><label>Metrik <select id="omM"><option value="ap">AP</option><option value="roc_auc">ROC-AUC</option><option value="f1">F1</option><option value="sensitivity">Duyarlılık</option><option value="specificity">Özgüllük</option><option value="balanced_accuracy">Dengeli doğruluk</option></select></label></div></div>
+<div class="panel"><div class="fig s" id="omFig"></div></div></div></section>
+
+<section id="test" class="band"><div class="wrap grid">
+<div><h2>7 · Bağımsız test ve eşik</h2>
+<p>Kilitli dosyadaki 820 test tahmini (seed 31084 ile R6 ve Logistic Regression) etiketlerle karşılaştırılır. Model bir olasılık üretir; sınıf tahmini bunu eşikle kıyaslayarak çıkar.</p>
+<div class="note"><b>Önemli:</b> Ödevde eşik 0,50'de sabittir ve testte eşik seçmek yasaktır. Bu kaydırıcı yalnız eşiğin duyarlılık–özgüllük dengesini nasıl değiştirdiğini görmen için.</div>
+<div class="ctl"><label>Eşik <input type="range" id="thr" min="2" max="90" value="50"> <b id="thrv">0,50</b></label><button class="btn" id="thrReset" type="button" style="background:var(--line)">0,50'ye dön</button></div>
+<div class="two"><div><h3>R6 (MLP)</h3><div class="cm" id="cmM"></div></div><div><h3>Logistic Regression</h3><div class="cm" id="cmL"></div></div></div></div>
+<div class="panel"><div class="scroll"><table id="thrT"></table></div>
+<div class="two" style="margin-top:12px"><div><h3 style="margin-top:0">ROC</h3><div class="fig s" id="rocFig"></div></div><div><h3 style="margin-top:0">Precision–Recall</h3><div class="fig s" id="prFig"></div></div></div>
+<div class="legend"><span><i style="background:var(--sky)"></i>R6 (MLP)</span><span><i style="background:var(--ref)"></i>LogReg</span><span><i style="background:var(--pink)"></i>Seçili eşikteki nokta</span></div></div>
+</div></section>
+
+<section id="bootstrap" class="band"><div class="wrap grid">
+<div><h2>8 · Bootstrap güven aralığı</h2>
+<p>820 test satırı yerine koyarak yeniden örneklenir ve metrik her örneklemde tekrar hesaplanır. Dağılımın %2,5 ve %97,5 yüzdelikleri %95 güven aralığını verir. Tek sınıflı örneklemler atılıp yeniden çekilir.</p>
+<div class="ctl"><label>Metrik <select id="bsM"><option value="ap">AP</option><option value="auc">ROC-AUC</option><option value="f1">F1 (eşik 0,50)</option></select></label><label>Tekrar <select id="bsB"><option>200</option><option selected>1000</option><option>2000</option></select></label><label>Seed <input type="number" id="bsS" value="31090" style="width:7em"></label><button class="btn" id="bsRun" type="button">Çalıştır</button></div>
+<div class="kpis" id="bsK"></div>
+<p class="note">Tarayıcının rastgele sayı üreteci NumPy'ninkinden farklı olduğundan sınırlar rapordakiyle (AP için 0,317–0,516) birebir değil, yakın çıkar. Aralığın genişliği küçük test kümesinin (yalnız 90 pozitif) belirsizliğini gösterir.</p>
+<h3>Üç başlangıç seed'i</h3><div class="scroll"><table id="stabT"></table></div></div>
+<div class="panel"><div class="fig" id="bsFig"></div></div>
+</div></section>
+
+<footer class="band"><div class="wrap">Kaynak: barisaykent-spec/yapay_sinir_aglari_projesi deposundaki <code>results/</code> dosyaları (dataset_split, final_selection_*, inner_cv_summary_by_outer_fold, outer_cv_results, histories, test_predictions_locked, seed_stability_results, test_bootstrap_ci). Veri: Moro, Rita ve Cortez (2014), UCI Bank Marketing, doi:10.24432/C5K306.</div></footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const tr=(x,d=3)=>Number(x).toFixed(d).replace('.',',');
+const n0=x=>Math.round(x).toLocaleString('tr-TR');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const STEPS=[['veri','Veri','4.119 → 3.280 / 820'],['seed','Seed','31084'],['onisleme','Ön işleme','kat içinde fit'],['egitim','Eğitim','erken durdurma'],['arama','Arama','6 manuel + 6 otomatik'],['nested','Nested CV','3 × 3 kat'],['test','Test','kilitli tahmin'],['bootstrap','Bootstrap','%95 GA']];
+$('route').innerHTML=STEPS.map((s,i)=>`<a class="stop${i==6?' hot':''}" href="#${s[0]}"><b>${i+1}. ${s[1]}</b><span>${s[2]}</span></a>`).join('');
+$('nav').innerHTML=STEPS.map((s,i)=>`<a href="#${s[0]}">${i+1}. ${s[1]}</a>`).join('');
+function seg(id,cb){const el=$(id);el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;el.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));cb(b.dataset.v)});return()=>el.querySelector('[aria-pressed=true]').dataset.v}
+function fig(id,draw){const s=$(id);const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');s.appendChild(svg);const r=()=>{const W=s.clientWidth,H=s.clientHeight;if(W>0)svg.innerHTML=draw(W,H)};const ro=new ResizeObserver(r);ro.observe(s);return r}
+const sc=(d0,d1,r0,r1)=>v=>r0+(v-d0)/((d1-d0)||1)*(r1-r0);
+function ticks(a,b,n){const st=Math.pow(10,Math.floor(Math.log10((b-a)/n||1)));const m=[1,2,5,10].find(k=>(b-a)/(st*k)<=n)*st;const out=[];for(let v=Math.ceil(a/m)*m;v<=b+1e-9;v+=m)out.push(+v.toFixed(10));return out}
+function axes(W,H,m,xr,yr,o={}){const x=sc(xr[0],xr[1],m.l,W-m.r),y=sc(yr[0],yr[1],H-m.b,m.t);let g='';const yt=o.yt||ticks(yr[0],yr[1],4);yt.forEach(v=>{g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${m.l-6}" y="${y(v)+4}" text-anchor="end">${o.yf?o.yf(v):tr(v,2)}</text>`});const xt=o.xt||ticks(xr[0],xr[1],W<520?4:7);xt.forEach(v=>{g+=`<text x="${x(v)}" y="${H-m.b+18}" text-anchor="middle">${o.xf?o.xf(v):v}</text>`});if(o.xl)g+=`<text x="${W-m.r}" y="${H-4}" text-anchor="end">${o.xl}</text>`;return{x,y,g}}
+const path=(pts,x,y)=>pts.map((p,i)=>(i?'L':'M')+x(p[0]).toFixed(1)+','+y(p[1]).toFixed(1)).join('');
+// metrics
+function curve(y,p){const idx=p.map((v,i)=>i).sort((a,b)=>p[b]-p[a]);const P=y.reduce((a,b)=>a+b,0),N=y.length-P;let tp=0,fp=0,ap=0,auc=0,pr=0,pf=0;const roc=[[0,0]],prc=[];for(let k=0;k<idx.length;k++){const i=idx[k];if(y[i])tp++;else fp++;if(k<idx.length-1&&p[idx[k+1]]===p[i])continue;const r=tp/P,pre=tp/(tp+fp);ap+=(r-pr)*pre;auc+=(fp/N-pf/N)*(tp/P+pr)/2;roc.push([fp/N,r]);prc.push([r,pre]);pr=r;pf=fp}return{ap,auc,roc,prc}}
+function cmx(y,p,t){let tp=0,fp=0,tn=0,fn=0;for(let i=0;i<y.length;i++){const h=p[i]>=t;if(h&&y[i])tp++;else if(h)fp++;else if(y[i])fn++;else tn++}const sens=tp/(tp+fn)||0,spec=tn/(tn+fp)||0,prec=tp/(tp+fp)||0;return{tp,fp,tn,fn,sens,spec,prec,acc:(tp+tn)/y.length,f1:prec+sens?2*prec*sens/(prec+sens):0,bal:(sens+spec)/2}}
+function quant(a,q){const s=[...a].sort((x,y)=>x-y);const h=(s.length-1)*q,l=Math.floor(h);return s[l]+(s[Math.min(l+1,s.length-1)]-s[l])*(h-l)}
+
+async function load(){const r=await fetch('data.json');const rd=r.body.getReader();let got=0,ch=[];for(;;){const{done,value}=await rd.read();if(done)break;ch.push(value);got+=value.length;$('load').textContent=`Veri yükleniyor… ${Math.round(got/1024)} KB`}const b=new Uint8Array(got);let o=0;ch.forEach(c=>{b.set(c,o);o+=c.length});return JSON.parse(new TextDecoder().decode(b))}
+
+load().then(D=>{$('load').hidden=true;start(D)}).catch(e=>{$('load').textContent='Veri yüklenemedi: '+e.message});
+
+function start(D){
+// 1 data
+const sp=Object.fromEntries(D.split.map(r=>[r.partition,r]));
+const fun=[['Ham dosya',4119,'bank-additional.csv'],['duration çıkarıldı, kopyalar silindi',D.report.n_final,'−'+D.report.n_duplicates_removed+' birebir aynı satır'],['Geliştirme (%80)',sp.development.n,sp.development.n_pos+' pozitif'],['Bağımsız test (%20)',D.report.n_final-sp.development.n,(sp.all.n_pos-sp.development.n_pos)+' pozitif']];
+$('funnel').innerHTML=fun.map((f,i)=>`<div style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;gap:10px;font-size:14px"><span>${f[0]}</span><b style="white-space:nowrap">${n0(f[1])}</b></div><div style="height:12px;background:var(--bg);border-radius:3px"><div style="height:100%;width:${f[1]/4119*100}%;background:${i==3?'var(--pink)':'var(--sky)'};border-radius:3px"></div></div><span style="font-size:13px;color:var(--mute)">${f[2]}</span></div>`).join('');
+$('units').innerHTML=Array.from({length:100},(_,i)=>`<i class="${i<11?'y':''}"></i>`).join('');
+const pr=sp.development.pos_rate;
+const dum=v=>{$('dumK').innerHTML=v=='0'?`<div class="kpi p"><b>%${tr(pr*100,1)}</b><span>pozitif oranı</span></div><div class="kpi"><b>${n0(sp.development.n_pos)}</b><span>pozitif / ${n0(sp.development.n)}</span></div>`:`<div class="kpi"><b>%${tr((1-pr)*100,1)}</b><span>doğruluk (yanıltıcı)</span></div><div class="kpi p"><b>0</b><span>yakalanan "evet"</span></div><div class="kpi p"><b>${tr(pr,3)}</b><span>AP = prevalans</span></div>`};
+dum('0');seg('dumSeg',dum);
+// 2 seeds
+const seeds=()=>{const s=String($('sno').value).replace(/\D/g,'');const last=+(s.slice(-5)||0),b=last+2026;const rows=[['Temel seed',`${last} + 2026`,b],['Python / NumPy / PyTorch','temel',b],['Geliştirme–test bölmesi','temel + 1',b+1],['Dış CV','temel + 2',b+2],['İç CV','temel + 3',b+3],['Random Search örneklemesi','temel + 4',b+4],['Erken durdurma izleme ayrımı','temel + 5',b+5],['Bootstrap','temel + 6',b+6],['Nihai ağırlık başlangıçları','temel, +7, +8',`${b}, ${b+7}, ${b+8}`]];$('seedT').innerHTML='<tr><th>Amaç</th><th>Türetme</th><th class="n">Seed</th></tr>'+rows.map((r,i)=>`<tr${i==0?' class="sel"':''}><td>${r[0]}</td><td>${r[1]}</td><td class="n">${r[2]}</td></tr>`).join('')};
+$('sno').addEventListener('input',seeds);seeds();
+// 3 preprocessing
+const cols=Object.keys(D.num);$('ppCol').innerHTML=cols.map(c=>`<option ${c=='campaign'?'selected':''}>${esc(c)}</option>`).join('');
+let scv='standard';
+function prep(){const c=$('ppCol').value,clip=$('ppClip').checked;const raw=D.num[c];const nn=raw.filter(v=>v!==null);const med=quant(nn,.5);let x=raw.map(v=>v===null?med:v);const lo=quant(x,.01),hi=quant(x,.99);if(clip)x=x.map(v=>Math.min(hi,Math.max(lo,v)));const mean=x.reduce((a,b)=>a+b,0)/x.length,sd=Math.sqrt(x.reduce((a,b)=>a+(b-mean)**2,0)/x.length),mn=Math.min(...x),mx=Math.max(...x),q1=quant(x,.25),q3=quant(x,.75),md=quant(x,.5);let t,st;if(scv=='standard'){t=x.map(v=>(v-mean)/sd);st=[['ortalama',mean],['SD',sd]]}else if(scv=='minmax'){t=x.map(v=>(v-mn)/(mx-mn));st=[['min',mn],['max',mx]]}else{t=x.map(v=>(v-md)/((q3-q1)||1));st=[['medyan',md],['IQR',q3-q1]]}const miss=raw.length-nn.length;$('ppStats').innerHTML=`<div class="kpis"><div class="kpi s"><b>${tr(med,2)}</b><span>öğrenilen medyan</span></div>${st.map(s=>`<div class="kpi s"><b>${tr(s[1],2)}</b><span>öğrenilen ${s[0]}</span></div>`).join('')}${clip?`<div class="kpi p"><b>${tr(lo,1)} – ${tr(hi,1)}</b><span>kırpma sınırları</span></div>`:''}<div class="kpi"><b>${n0(miss)}</b><span>tamamlanan eksik</span></div></div>`;hist('hRaw',raw.filter(v=>v!==null),'var(--ref)');hist('hT',t,'var(--sky)');ALL={sel:scv,rows:[['standard','Standard',x.map(v=>(v-mean)/sd)],['minmax','MinMax',x.map(v=>(v-mn)/((mx-mn)||1))],['robust','Robust',x.map(v=>(v-md)/((q3-q1)||1))]].map(r=>({k:r[0],n:r[1],q:[0,.01,.25,.5,.75,.99,1].map(p=>quant(r[2],p))}))};allDraw()}
+let ALL=null;const allDraw=fig('hAll',(W,Hh)=>{if(!ALL)return'';const m={l:78,r:16,t:8,b:28};const lo=Math.min(...ALL.rows.map(r=>r.q[0])),hi=Math.max(...ALL.rows.map(r=>r.q[6]));const x=sc(lo,hi,m.l,W-m.r);const row=(Hh-m.t-m.b)/3;let g='';ticks(lo,hi,W<420?4:6).forEach(v=>g+=`<line x1="${x(v)}" x2="${x(v)}" y1="${m.t}" y2="${Hh-m.b}" stroke="var(--line)"/><text x="${x(v)}" y="${Hh-m.b+18}" text-anchor="middle">${tr(v,Math.abs(hi-lo)<5?1:0)}</text>`);ALL.rows.forEach((r,i)=>{const yy=m.t+row*(i+.5),q=r.q,on=r.k==ALL.sel,c=on?'var(--pink)':'var(--sky)',bh=row*.42;g+=`<text x="${m.l-8}" y="${yy+4}" text-anchor="end" style="fill:${on?'var(--pink)':'var(--mute)'}">${r.n}</text><line x1="${x(q[1])}" x2="${x(q[5])}" y1="${yy}" y2="${yy}" stroke="${c}" stroke-width="2"/><rect x="${x(q[2])}" y="${yy-bh/2}" width="${Math.max(2,x(q[4])-x(q[2]))}" height="${bh}" fill="${c}" opacity="${on?1:.6}"/><line x1="${x(q[3])}" x2="${x(q[3])}" y1="${yy-bh/2-3}" y2="${yy+bh/2+3}" stroke="var(--ink)" stroke-width="2"/><circle cx="${x(q[0])}" cy="${yy}" r="3.5" fill="${c}"/><circle cx="${x(q[6])}" cy="${yy}" r="3.5" fill="${c}"/>`});return g});
+const H={};function hist(id,vals,col){const dr=(W,Hh)=>{const m={l:40,r:10,t:10,b:26};const mn=Math.min(...vals),mx=Math.max(...vals);const k=30,bw=(mx-mn)/k||1;const cnt=new Array(k).fill(0);vals.forEach(v=>cnt[Math.min(k-1,Math.floor((v-mn)/bw))]++);const top=Math.max(...cnt);const a=axes(W,Hh,m,[mn,mx],[0,top],{yt:ticks(0,top,3),yf:v=>n0(v),xt:ticks(mn,mx,W<300?3:5),xf:v=>tr(v,Math.abs(mx-mn)<5?1:0)});const x=a.x,y=a.y;return a.g+cnt.map((c,i)=>`<rect x="${x(mn+i*bw)+.5}" y="${y(c)}" width="${Math.max(1,x(mn+bw)-x(mn)-1)}" height="${y(0)-y(c)}" fill="${col}"/>`).join('')};if(!H[id])H[id]={d:null,r:fig(id,(W,h)=>H[id].d(W,h))};H[id].d=dr;H[id].r()}
+$('ppCol').addEventListener('change',prep);$('ppClip').addEventListener('change',prep);seg('ppSc',v=>{scv=v;prep()});prep();
+// 4 training
+const C=Object.keys(D.cands);$('trC').innerHTML=C.map(c=>`<option ${c=='R6'?'selected':''}>${c}</option>`).join('');
+function simES(mon,p){let best=Infinity,be=0,since=0,stop=mon.length;for(let e=0;e<mon.length;e++){if(mon[e]<best){best=mon[e];be=e+1;since=0}else if(++since>=p){stop=e+1;break}}return{be,stop,best}}
+function simLR(mon,lr0,f,p,on){const out=[];let lr=lr0,best=Infinity,bad=0;for(let e=0;e<mon.length;e++){out.push(lr);if(!on)continue;if(mon[e]<best*(1-1e-4)){best=mon[e];bad=0}else if(++bad>p){lr=Math.max(1e-5,lr*f);bad=0}}return out}
+let TR={};const trDraw=fig('trFig',(W,Hh)=>{if(!TR.h)return'';const h=TR.h,m={l:46,r:14,t:12,b:30};const all=h.flatMap(r=>[r[0],r[1]]);const lo=Math.min(...all),hi=Math.max(...all);const a=axes(W,Hh,m,[1,Math.max(2,h.length)],[lo-(hi-lo)*.05,hi+(hi-lo)*.05],{xl:'epoch'});const{x,y}=a;let g=a.g;const s=TR.s;if(s.stop<h.length)g+=`<rect x="${x(s.stop)}" y="${m.t}" width="${x(h.length)-x(s.stop)}" height="${Hh-m.t-m.b}" fill="var(--bg)" opacity=".7"/><text x="${(x(s.stop)+x(h.length))/2}" y="${m.t+16}" text-anchor="middle">bu sabırla kesilirdi</text>`;g+=`<path d="${path(h.map((r,i)=>[i+1,r[0]]),x,y)}" fill="none" stroke="var(--ref)" stroke-width="1.5"/><path d="${path(h.map((r,i)=>[i+1,r[1]]),x,y)}" fill="none" stroke="var(--sky)" stroke-width="2.5"/>`;g+=`<line x1="${x(s.stop)}" x2="${x(s.stop)}" y1="${m.t}" y2="${Hh-m.b}" stroke="var(--pink)" stroke-dasharray="4 4"/><circle cx="${x(s.be)}" cy="${y(s.best)}" r="6" fill="var(--pink)"/><text x="${x(s.be)+(x(s.be)>W*.7?-10:10)}" y="${y(s.best)+22}" text-anchor="${x(s.be)>W*.7?'end':'start'}">en iyi: ${s.be}. epoch</text>`;return g});
+const lrDraw=fig('lrFig',(W,Hh)=>{if(!TR.h)return'';const m={l:56,r:14,t:10,b:28};const rec=TR.h.map(r=>r[2]),sim=TR.lr;const L=v=>Math.log10(v);const lo=Math.min(...rec,...sim),hi=Math.max(...rec,...sim);const yr=[L(lo)-.15,L(hi)+.15];const a=axes(W,Hh,m,[1,Math.max(2,rec.length)],yr,{yt:ticks(yr[0],yr[1],3),yf:v=>Math.pow(10,v).toExponential(0),xl:'epoch'});const st=arr=>arr.map((v,i)=>[i+1,L(v)]);return a.g+`<path d="${path(st(rec),a.x,a.y)}" fill="none" stroke="var(--mute)" stroke-width="3"/><path d="${path(st(sim),a.x,a.y)}" fill="none" stroke="var(--pink)" stroke-width="2" stroke-dasharray="5 4"/>`});
+function train(){const c=$('trC').value,f=$('trF').value,p=+$('trP').value,sf=$('trSf').value/10,spp=+$('trSp').value;$('trPv').textContent=p;$('trSfv').textContent=tr(sf,1);$('trSpv').textContent=spp;const h=D.hist[c+'_'+f],cfg=D.cands[c];const mon=h.map(r=>r[1]);const s=simES(mon,p);const lrs=simLR(mon,h[0][2],sf,spp,cfg.scheduler);const lrS=simLR(mon,h[0][2],sf,spp,false);TR={h,s,lr:cfg.scheduler?lrs:lrS};const fi=D.finalInner[c+'_'+f];const drops=new Set(TR.lr).size-1;$('trK').innerHTML=`<div class="kpi s"><b>${cfg.optimizer.toUpperCase()}</b><span>LR ${cfg.lr.toExponential(1)} · ${esc(JSON.stringify(cfg.hidden))} · ${cfg.activation}</span></div><div class="kpi p"><b>${s.be} / ${s.stop}</b><span>en iyi / durma epoch'u (simüle)</span></div><div class="kpi"><b>${fi[1]} / ${fi[2]}</b><span>gerçek koşu (sabır 15)</span></div><div class="kpi s"><b>${tr(fi[0],3)}</b><span>bu katın iç doğrulama AP'si</span></div><div class="kpi"><b>${cfg.scheduler?drops:'kapalı'}</b><span>LR düşüşü (simüle)</span></div>`;trDraw();lrDraw()}
+['trC','trF','trP','trSf','trSp'].forEach(id=>$(id).addEventListener('input',train));train();
+// 5 search
+const FS=D.final;const hid=h=>'('+h.join(', ')+(h.length==1?',':'')+')';
+$('candT').innerHTML='<tr><th>Aday</th><th>Optimizer</th><th class="n">LR</th><th>Gizli katman</th><th>Akt.</th><th class="n">Dropout</th><th class="n">Batch</th><th>Scaler</th><th>Kırpma</th><th>LR zaman.</th><th class="n">Parametre</th><th class="n">Ort. AP ± SD</th><th class="n">Süre (s)</th></tr>'+FS.map(r=>{const c=D.cands[r.candidate];return`<tr data-c="${r.candidate}"><td>${r.candidate}</td><td>${c.optimizer}</td><td class="n">${tr(c.lr,4)}</td><td>${hid(c.hidden)}</td><td>${c.activation}</td><td class="n">${tr(c.dropout,1)}</td><td class="n">${c.batch_size}</td><td>${c.scaler}</td><td>${c.clip?'var':'yok'}</td><td>${c.scheduler?'açık':'kapalı'}</td><td class="n">${n0(r.n_params)}</td><td class="n">${tr(r.ap_mean)} ± ${tr(r.ap_sd)}</td><td class="n">${tr(r.time_mean,2)}</td></tr>`}).join('');
+const score={ap:r=>r.ap_mean,cons:r=>r.ap_mean-r.ap_sd,fast:r=>-r.time_mean};
+let SEL={};function pick(rows,f){return[...rows].sort((a,b)=>f(b)-f(a)||a.n_params-b.n_params)[0]}
+const srDraw=fig('srFig',(W,Hh)=>{const m={l:40,r:16,t:10,b:30};const lo=.3,hi=.52;const x=sc(lo,hi,m.l,W-m.r);const row=(Hh-m.t-m.b)/FS.length;let g='';ticks(lo,hi,W<520?3:5).forEach(v=>g+=`<line x1="${x(v)}" x2="${x(v)}" y1="${m.t}" y2="${Hh-m.b}" stroke="var(--line)"/><text x="${x(v)}" y="${Hh-m.b+18}" text-anchor="middle">${tr(v,2)}</text>`);g+=`<text x="${W-m.r}" y="${Hh-4}" text-anchor="end">iç CV AP</text>`;FS.forEach((r,i)=>{const yy=m.t+row*(i+.5);const win=r.candidate==SEL.final,sw=r.candidate==SEL.m||r.candidate==SEL.r;const col=win?'var(--pink)':sw?'var(--ink)':r.search=='manual'?'var(--ref)':'var(--sky)';if(i==6)g+=`<line x1="0" x2="${W}" y1="${m.t+row*6}" y2="${m.t+row*6}" stroke="var(--line)" stroke-dasharray="2 4"/>`;g+=`<text x="${m.l-8}" y="${yy+4}" text-anchor="end" style="fill:${win?'var(--pink)':'var(--mute)'}">${r.candidate}</text><line x1="${x(r.ap_mean-r.ap_sd)}" x2="${x(Math.min(hi,r.ap_mean+r.ap_sd))}" y1="${yy}" y2="${yy}" stroke="${col}" stroke-width="2" opacity=".6"/><circle cx="${x(r.ap_mean)}" cy="${yy}" r="${win?8:sw?6.5:5}" fill="${col}"/>`;if(win)g+=`<text x="${x(r.ap_mean)+12}" y="${yy-10}">nihai</text>`});return g});
+function rule(v){const f=score[v];const man=FS.filter(r=>r.search=='manual'),rnd=FS.filter(r=>r.search=='random');const m=pick(man,f),r=pick(rnd,f),fin=pick([m,r],f);SEL={m:m.candidate,r:r.candidate,final:fin.candidate};$('ruleK').innerHTML=`<div class="kpi"><b>${m.candidate}</b><span>manuel kazanan</span></div><div class="kpi s"><b>${r.candidate}</b><span>otomatik kazanan</span></div><div class="kpi p"><b>${fin.candidate}</b><span>nihai model</span></div>`;$('ruleTxt').innerHTML=v=='ap'?'Bu, ödevde önceden ilan edilen kuraldır: her aramada en yüksek ortalama iç CV AP; eşitlikte az parametre. Sonuç R6.':'Kural değişince seçim de değişebiliyor. Kuralın sonuçları görmeden <b>önceden</b> sabitlenmesinin nedeni bu: sonradan kural seçmek, sonuca göre model seçmek demektir.';document.querySelectorAll('#candT tr[data-c]').forEach(t=>t.classList.toggle('sel',t.dataset.c==fin.candidate));srDraw()}
+seg('ruleSeg',rule);rule('ap');
+// 6 nested
+let OF=1;const ofDraw=fig('ofFig',(W,Hh)=>{const rows=D.byOuter.filter(r=>r.outer_fold==OF);const m={l:40,r:60,t:10,b:30};const lo=.3,hi=.52,x=sc(lo,hi,m.l,W-m.r);const row=(Hh-m.t-m.b)/rows.length;let g='';ticks(lo,hi,W<520?3:5).forEach(v=>g+=`<line x1="${x(v)}" x2="${x(v)}" y1="${m.t}" y2="${Hh-m.b}" stroke="var(--line)"/><text x="${x(v)}" y="${Hh-m.b+18}" text-anchor="middle">${tr(v,2)}</text>`);rows.forEach((r,i)=>{const yy=m.t+row*(i+.5);const col=r.selected?'var(--pink)':r.search=='manual'?'var(--ref)':'var(--sky)';g+=`<text x="${m.l-8}" y="${yy+4}" text-anchor="end">${r.candidate}</text><rect x="${m.l}" y="${yy-row*.3}" width="${Math.max(0,x(r.ap_mean)-m.l)}" height="${row*.6}" fill="${col}" opacity="${r.selected?1:.55}"/><text x="${x(r.ap_mean)+6}" y="${yy+4}">${tr(r.ap_mean,3)}</text>`});return g+`<text x="${W-m.r}" y="${Hh-4}" text-anchor="end">iç CV ort. AP</text>`});
+function outer(v){OF=+v;const o=D.outer.filter(r=>r.outer_fold==OF);const g=k=>o.find(r=>r.method==k);$('ofK').innerHTML=`<div class="kpi p"><b>${g('manual').selected_candidate} → ${tr(g('manual').ap)}</b><span>manuel seçim, dış AP</span></div><div class="kpi p"><b>${g('random').selected_candidate} → ${tr(g('random').ap)}</b><span>otomatik seçim, dış AP</span></div><div class="kpi"><b>${tr(g('logreg').ap)}</b><span>LogReg dış AP</span></div>`;ofDraw()}
+seg('ofSeg',outer);outer(1);
+const MN={manual:'Manuel',random:'Otomatik',logreg:'LogReg',dummy:'Dummy'};
+const omDraw=fig('omFig',(W,Hh)=>{const k=$('omM').value;const ms=['manual','random','logreg','dummy'];const m={l:84,r:70,t:8,b:28};const vals=D.outer.map(r=>r[k]);const lo=Math.max(0,Math.min(...vals)-.05),hi=Math.min(1,Math.max(...vals)+.05);const x=sc(lo,hi,m.l,W-m.r);const row=(Hh-m.t-m.b)/ms.length;let g='';ticks(lo,hi,W<520?3:5).forEach(v=>g+=`<line x1="${x(v)}" x2="${x(v)}" y1="${m.t}" y2="${Hh-m.b}" stroke="var(--line)"/><text x="${x(v)}" y="${Hh-m.b+18}" text-anchor="middle">${tr(v,2)}</text>`);ms.forEach((me,i)=>{const yy=m.t+row*(i+.5);const v=D.outer.filter(r=>r.method==me).map(r=>r[k]);const mu=v.reduce((a,b)=>a+b,0)/v.length;const sd=Math.sqrt(v.reduce((a,b)=>a+(b-mu)**2,0)/(v.length-1));const col=me=='logreg'?'var(--ref)':me=='dummy'?'var(--mute)':'var(--sky)';g+=`<text x="${m.l-8}" y="${yy+4}" text-anchor="end">${MN[me]}</text><line x1="${x(mu)}" x2="${x(mu)}" y1="${yy-row*.32}" y2="${yy+row*.32}" stroke="var(--pink)" stroke-width="3"/>`+v.map(z=>`<circle cx="${x(z)}" cy="${yy}" r="5" fill="${col}" opacity=".85"/>`).join('')+`<text x="${W-m.r+6}" y="${yy+4}">${tr(mu,3)}±${tr(sd,3)}</text>`});return g});
+$('omM').addEventListener('change',omDraw);
+// 7 test threshold
+const T=D.test;const cM=curve(T.y,T.mlp),cL=curve(T.y,T.lr);
+const cmHTML=c=>`<div class="h"></div><div class="h">Tahmin: hayır</div><div class="h">Tahmin: evet</div><div class="h" style="text-align:right">Gerçek: hayır</div><div class="c">${c.tn}<small>TN</small></div><div class="c" style="border-color:var(--pink)">${c.fp}<small>FP</small></div><div class="h" style="text-align:right">Gerçek: evet</div><div class="c" style="border-color:var(--pink)">${c.fn}<small>FN</small></div><div class="c" style="border-color:var(--sky)">${c.tp}<small>TP</small></div>`;
+let TH=.5,PM,PL;
+const rocDraw=fig('rocFig',(W,Hh)=>{const m={l:36,r:10,t:8,b:26};const a=axes(W,Hh,m,[0,1],[0,1],{xt:[0,.5,1],yt:[0,.5,1],xf:v=>tr(v,1),yf:v=>tr(v,1),xl:'1 − özgüllük'});return a.g+`<line x1="${a.x(0)}" y1="${a.y(0)}" x2="${a.x(1)}" y2="${a.y(1)}" stroke="var(--line)" stroke-dasharray="3 4"/><path d="${path(cL.roc,a.x,a.y)}" fill="none" stroke="var(--ref)" stroke-width="1.5"/><path d="${path(cM.roc,a.x,a.y)}" fill="none" stroke="var(--sky)" stroke-width="2.5"/><circle cx="${a.x(1-PM.spec)}" cy="${a.y(PM.sens)}" r="6" fill="var(--pink)"/><circle cx="${a.x(1-PL.spec)}" cy="${a.y(PL.sens)}" r="4" fill="none" stroke="var(--pink)" stroke-width="2"/>`});
+const prDraw=fig('prFig',(W,Hh)=>{const m={l:36,r:10,t:8,b:26};const a=axes(W,Hh,m,[0,1],[0,1],{xt:[0,.5,1],yt:[0,.5,1],xf:v=>tr(v,1),yf:v=>tr(v,1),xl:'duyarlılık'});const prev=T.y.reduce((s,v)=>s+v,0)/T.y.length;return a.g+`<line x1="${a.x(0)}" x2="${a.x(1)}" y1="${a.y(prev)}" y2="${a.y(prev)}" stroke="var(--line)" stroke-dasharray="3 4"/><path d="${path(cL.prc,a.x,a.y)}" fill="none" stroke="var(--ref)" stroke-width="1.5"/><path d="${path(cM.prc,a.x,a.y)}" fill="none" stroke="var(--sky)" stroke-width="2.5"/>${PM.tp+PM.fp?`<circle cx="${a.x(PM.sens)}" cy="${a.y(PM.prec)}" r="6" fill="var(--pink)"/>`:''}${PL.tp+PL.fp?`<circle cx="${a.x(PL.sens)}" cy="${a.y(PL.prec)}" r="4" fill="none" stroke="var(--pink)" stroke-width="2"/>`:''}`});
+function thr(){TH=$('thr').value/100;$('thrv').textContent=tr(TH,2);PM=cmx(T.y,T.mlp,TH);PL=cmx(T.y,T.lr,TH);$('cmM').innerHTML=cmHTML(PM);$('cmL').innerHTML=cmHTML(PL);const rows=[['Doğruluk','acc'],['Kesinlik (precision)','prec'],['Duyarlılık (recall)','sens'],['Özgüllük','spec'],['F1','f1'],['Dengeli doğruluk','bal']];$('thrT').innerHTML=`<tr><th>Metrik (eşik ${tr(TH,2)})</th><th class="n">R6</th><th class="n">LogReg</th></tr>`+rows.map(r=>`<tr><td>${r[0]}</td><td class="n">${tr(PM[r[1]])}</td><td class="n">${tr(PL[r[1]])}</td></tr>`).join('')+`<tr><td>ROC-AUC (eşikten bağımsız)</td><td class="n">${tr(cM.auc)}</td><td class="n">${tr(cL.auc)}</td></tr><tr><td>AP (eşikten bağımsız)</td><td class="n">${tr(cM.ap)}</td><td class="n">${tr(cL.ap)}</td></tr>`;rocDraw();prDraw()}
+$('thr').addEventListener('input',thr);$('thrReset').addEventListener('click',()=>{$('thr').value=50;thr()});thr();
+// 8 bootstrap
+const st=D.stab;$('stabT').innerHTML='<tr><th>Seed</th><th class="n">AP</th><th class="n">ROC-AUC</th><th class="n">F1</th></tr>'+st.map(r=>`<tr${r.primary===true||r.primary==='True'?' class="sel"':''}><td>${r.seed=='mean'?'ortalama':r.seed=='sd'?'SD':r.seed+(r.primary===true||r.primary==='True'?' (birincil)':'')}</td><td class="n">${tr(r.ap)}</td><td class="n">${tr(r.roc_auc)}</td><td class="n">${tr(r.f1)}</td></tr>`).join('');
+let BS=null;const bsDraw=fig('bsFig',(W,Hh)=>{if(!BS)return`<text x="${W/2}" y="${Hh/2}" text-anchor="middle">"Çalıştır"a bas</text>`;const v=BS.v,m={l:44,r:14,t:16,b:30};const mn=Math.min(...v),mx=Math.max(...v),k=40,bw=(mx-mn)/k||1e-3;const cnt=new Array(k).fill(0);v.forEach(z=>cnt[Math.min(k-1,Math.floor((z-mn)/bw))]++);const top=Math.max(...cnt);const a=axes(W,Hh,m,[mn,mx],[0,top*1.15],{yt:ticks(0,top,3),yf:z=>n0(z),xt:ticks(mn,mx,W<520?4:6),xf:z=>tr(z,2)});let g=a.g+cnt.map((c,i)=>{const c0=mn+i*bw;const inside=c0+bw>=BS.lo&&c0<=BS.hi;return`<rect x="${a.x(c0)+.5}" y="${a.y(c)}" width="${Math.max(1,a.x(mn+bw)-a.x(mn)-1)}" height="${a.y(0)-a.y(c)}" fill="${inside?'var(--sky)':'var(--line)'}"/>`}).join('');[[BS.lo,'%2,5'],[BS.hi,'%97,5']].forEach(q=>g+=`<line x1="${a.x(q[0])}" x2="${a.x(q[0])}" y1="${m.t}" y2="${Hh-m.b}" stroke="var(--pink)" stroke-width="2"/><text x="${a.x(q[0])}" y="${m.t+2}" text-anchor="middle">${q[1]}</text>`);g+=`<line x1="${a.x(BS.est)}" x2="${a.x(BS.est)}" y1="${m.t+14}" y2="${Hh-m.b}" stroke="var(--ink)" stroke-dasharray="4 3"/>`;return g});
+function boot(){const k=$('bsM').value,B=+$('bsB').value;let s=(+$('bsS').value||1)%2147483647;if(s<=0)s+=2147483646;const rnd=()=>(s=s*16807%2147483647)/2147483647;const y=T.y,p=T.mlp,n=y.length;const f=(yy,pp)=>k=='f1'?cmx(yy,pp,.5).f1:k=='auc'?curve(yy,pp).auc:curve(yy,pp).ap;const out=[];let skip=0;while(out.length<B){const yy=new Array(n),pp=new Array(n);let pos=0;for(let i=0;i<n;i++){const j=Math.floor(rnd()*n);yy[i]=y[j];pp[i]=p[j];pos+=y[j]}if(pos==0||pos==n){skip++;continue}out.push(f(yy,pp))}const est=f(y,p);BS={v:out,lo:quant(out,.025),hi:quant(out,.975),est};const key={ap:'ap',auc:'roc_auc',f1:'f1'}[k];const rep=D.ci.find(r=>r.metric==key&&r.model=='mlp_seed_31084');$('bsK').innerHTML=`<div class="kpi s"><b>${tr(est)}</b><span>test tahmini</span></div><div class="kpi p"><b>${tr(BS.lo)} – ${tr(BS.hi)}</b><span>simüle %95 GA</span></div><div class="kpi"><b>${tr(rep.ci_low)} – ${tr(rep.ci_high)}</b><span>rapordaki %95 GA</span></div><div class="kpi"><b>${skip}</b><span>atılan tek sınıflı örneklem</span></div>`;bsDraw()}
+$('bsRun').addEventListener('click',()=>{$('bsRun').textContent='Hesaplanıyor…';setTimeout(()=>{boot();$('bsRun').textContent='Çalıştır'},20)});boot();
+}
+}
+</script>

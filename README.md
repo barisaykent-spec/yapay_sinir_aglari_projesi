@@ -17,6 +17,16 @@ YSA Yüksek Lisans ara sınav projesi: **MLP ile sınıflandırma**. Veri analiz
 
 Değerlerin kaynağı: `results/outer_cv_summary.csv`, `results/test_metrics.csv`, `results/test_bootstrap_ci.csv`.
 
+## Etkileşimli simülatör
+
+`docs/simulator/` süreci gerçek veri ve sonuçlarla adım adım oynatan bir HTML sayfasıdır: veri ve bölme, seed türetme, ön işleme (ölçekleyici ve kırpma), eğitim eğrileri ve erken durdurma, seçim kuralı, nested CV, test eşiği ve bootstrap. Sayfa `data.json`'ı okuduğu için dosyayı çift tıklayarak değil, yerel bir sunucuyla açın:
+
+```bash
+python -m http.server 8000 --directory docs/simulator
+```
+
+Ardından tarayıcıda http://localhost:8000 adresini açın. Test eşiği bölümü yalnızca öğretim amaçlıdır; ödevde eşik 0,50'de sabittir.
+
 ## Colab'da çalıştırma
 
 | Notebook | İçerik | Colab |
