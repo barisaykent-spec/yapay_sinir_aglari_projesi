@@ -1,0 +1,260 @@
+<title>MLP Pipeline Rehberi</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a study guide that pairs with Barış's MLP simulator
+   IDEA a field manual for the pipeline: each station explained, with the control to touch in the simulator
+   PICTURE the nested CV mechanism drawn large: three outer folds, then a zoom into inner folds, fit and monitor
+   COLOUR deep sea ground (same as the simulator), sky for training data, pink for held-out/evaluation, white for validation
+   TYPE Hanken Grotesk 300 titles + Hanken Grotesk text
+   LAYOUT laptop: title and summary over a full-width diagram, then steps as text beside a drawing; phone: stacked */
+:root{color-scheme:dark;--bg:#0a2540;--panel:#0f2f52;--line:#24496f;--ink:#ffffff;--mute:#a9c1dc;--sky:#8fd3ff;--sky2:#3d7fb0;--pink:#ff5c8a}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip;margin:0}
+.band{padding-block:clamp(26px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1180px;margin:0 auto}
+h1{font-weight:300;font-size:clamp(34px,5vw,52px);line-height:1.05;letter-spacing:-.02em;margin:0 0 14px}
+h2{font-weight:300;font-size:clamp(26px,3.4vw,34px);line-height:1.12;letter-spacing:-.02em;margin:0 0 12px}
+h3{font-size:17px;margin:18px 0 6px;font-weight:600}
+p{margin:0 0 12px;max-width:66ch}
+b{font-weight:600}
+a{color:var(--sky)}
+.lead{font-size:18px;color:var(--mute);max-width:70ch}
+.lead b{color:var(--ink)}
+.cta{display:inline-block;margin-top:6px;background:var(--pink);color:#fff;text-decoration:none;font-weight:600;padding:11px 18px;border-radius:8px}
+section{border-top:1px solid var(--line)}
+.grid{display:grid;grid-template-columns:minmax(0,6fr) minmax(0,5fr);gap:clamp(20px,3vw,44px);align-items:start}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px}
+.fig{position:relative;min-height:360px}
+.fig.s{min-height:240px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{fill:var(--mute);font:13px "Hanken Grotesk",sans-serif;paint-order:stroke;stroke:var(--panel);stroke-width:4px}
+svg text.in{fill:var(--bg);stroke:none;font-weight:600}
+.legend{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:14px;color:var(--mute);margin-top:10px}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:6px}
+.try{border-left:3px solid var(--pink);padding:6px 0 6px 14px;margin:14px 0;max-width:66ch}
+.try b:first-child{color:var(--pink)}
+.res{border-left:3px solid var(--sky);padding:6px 0 6px 14px;margin:14px 0;max-width:66ch}
+.res b:first-child{color:var(--sky)}
+.num{font-size:15px;color:var(--mute)}
+.stepno{color:var(--pink);font-weight:600}
+.route{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.st{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;position:relative}
+.st b{display:block;font-size:15px}
+.st span{font-size:13px;color:var(--mute);display:block;line-height:1.4}
+.st.lock{border-color:var(--pink)}
+.bar{display:flex;height:42px;border-radius:6px;overflow:hidden;font-size:14px;font-weight:600}
+.bar div{display:flex;align-items:center;justify-content:center;color:var(--bg);white-space:nowrap}
+.chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.chip{background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:14px;white-space:nowrap}
+.chip.k{border-color:var(--sky);color:var(--sky)}
+.arrow{color:var(--mute)}
+.spoke{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr));gap:8px}
+.spoke div{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:14px}
+.spoke div b{color:var(--sky)}
+.cm{display:grid;grid-template-columns:auto 1fr 1fr;gap:5px;max-width:340px;font-size:14px}
+.cm div{padding:10px 6px;text-align:center;border-radius:6px;font-variant-numeric:tabular-nums}
+.cm .h{color:var(--mute);font-size:13px;padding:4px}
+.cm .c{background:var(--bg);border:1px solid var(--line);font-size:22px;font-weight:600}
+.cm .c small{display:block;font-size:12px;font-weight:400;color:var(--mute)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{font-weight:600;color:var(--mute);text-align:left}
+th,td{padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+code{font-size:14px;background:var(--bg);padding:1px 5px;border-radius:4px}
+footer{color:var(--mute);font-size:14px}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}.route{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){table{font-size:14px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;text-align:right}.stack td::before{content:attr(data-l);color:var(--mute);text-align:left;flex:0 0 38%}}
+</style>
+
+<header class="band"><div class="wrap">
+<h1>MLP Pipeline Rehberi</h1>
+<p class="lead">Barış, bu sayfa simülatördeki sekiz adımı sırayla anlatır. Bütün süreç üç cümleye sığar: <b>inner CV</b> (iç çapraz doğrulama) aday seçer, <b>outer CV</b> (dış çapraz doğrulama) arama yönteminin ne kadar iyi genellediğini ölçer, <b>hold-out test set</b> (bağımsız test kümesi) ise tahminler kilitlendikten sonra bir kez açılır. Kavramlar İngilizce, Türkçe karşılıkları parantez içinde.</p>
+<a class="cta" href="https://claude.ai/artifact/8WCJAVQdAhNGajbsf5wHro">Simülatörü aç</a>
+</div></header>
+
+<section class="band" id="harita"><div class="wrap">
+<h2>Nested CV tek resimde</h2>
+<p>Development set (geliştirme kümesi, 3.280 satır) üç <b>outer fold</b>'a (dış kat) bölünür. Her satırda pembe parça <b>outer evaluation fold</b>'dur: o turda yalnız ölçmek için ayrılır. Mavi parçalar <b>outer training set</b>'tir. Aşağıdaki büyütme, outer fold 1'in eğitim kısmının içinde ne olduğunu gösterir.</p>
+<div class="panel"><div class="fig" id="nest" style="min-height:400px"></div>
+<div class="legend"><span><i style="background:var(--sky)"></i>fit subset (ağırlıklar ve ön işleme burada öğrenilir)</span><span><i style="background:var(--sky2)"></i>monitor set (izleme kümesi, %15): early stopping ve LR scheduler</span><span><i style="background:#fff"></i>inner validation fold (iç doğrulama): adayın AP'si</span><span><i style="background:var(--pink)"></i>outer evaluation fold: seçilen yöntemin dış skoru</span></div></div>
+<h3>Sonrasında: final selection (nihai seçim) ve test</h3>
+<div class="route">
+<div class="st"><b>Fresh inner CV</b><span>Tüm development set'te 3 fold × 12 aday = 36 eğitim</span></div>
+<div class="st"><b>Final model: R6</b><span>AdamW, (64,), tanh, dropout 0,2, clipping on</span></div>
+<div class="st lock"><b>Lock commit 1614b4e</b><span>3 seed'in etiketsiz test tahminleri GitHub'a ayrı commit ile gönderildi</span></div>
+<div class="st"><b>Test + bootstrap</b><span>820 satır; AP 0,413, 95% CI 0,317–0,516</span></div>
+</div>
+</div></section>
+
+<section class="band" id="s1"><div class="wrap grid">
+<div><h2><span class="stepno">1</span> Data split (veri bölme)</h2>
+<p>Ham dosyada 4.119 satır var. <b>duration</b> (görüşme süresi) çıkarıldı, çünkü görüşme bitmeden bilinmez; modele girseydi <b>target leakage</b> (hedef sızıntısı) olurdu. Sonra 19 <b>exact duplicate</b> (birebir aynı satır) silindi: aynı satır hem eğitimde hem testte olursa model ezberlediğini "tahmin etmiş" görünür.</p>
+<p>Kalan 4.100 satır <b>stratified split</b> (sınıf oranını koruyan bölme) ile ayrıldı. Böylece iki parçada da positive oranı %11.</p>
+<div class="try"><b>Simülatörde dene:</b> "Always no" düğmesine bas. Herkese "no" diyen model %89 accuracy (doğruluk) alıyor ama tek bir müşteriyi yakalamıyor. <b>Class imbalance</b> (sınıf dengesizliği) yüzünden accuracy yanıltıcı; birincil metrik bu yüzden <b>AP</b> (average precision).</div></div>
+<div class="panel"><h3 style="margin-top:0">4.100 satır nereye gitti?</h3>
+<div class="bar"><div style="width:80%;background:var(--sky)">Development 3.280</div><div style="width:20%;background:var(--pink)">Test 820</div></div>
+<p class="num" style="margin-top:8px">360 + 90 = 450 positive (vadeli mevduat açan). Test kümesi model seçiminde hiç kullanılmadı.</p>
+<h3>100 müşteride 11 "yes"</h3>
+<div id="units" style="display:grid;grid-template-columns:repeat(25,1fr);gap:3px;max-width:420px"></div></div>
+</div></section>
+
+<section class="band" id="s2"><div class="wrap grid">
+<div><h2><span class="stepno">2</span> Seed (tohum) ve reproducibility</h2>
+<p>Bilgisayardaki "rastgelelik" aslında bir başlangıç sayısından (<b>seed</b>) üretilir. Aynı seed her seferinde aynı karıştırmayı, aynı fold'ları ve aynı <b>weight initialization</b>'ı (ağırlık başlangıcı) verir. Ödevin kuralı: <b>base seed</b> = öğrenci numarasının son beş hanesi + 2026.</p>
+<p>Her iş için ayrı bir <b>sub-seed</b> (alt seed) kullanıldı. Böylece örneğin bootstrap'i değiştirmek data split'i etkilemez.</p>
+<div class="try"><b>Simülatörde dene:</b> Öğrenci numarasını değiştir; tablodaki bütün seed'ler birlikte değişir. Bu, sonuçların "şanslı bir seed" seçilerek elde edilmediğini gösterir: seed kural ile sabitlendi.</div></div>
+<div class="panel scroll"><table><tr><th>Purpose (amaç)</th><th>Seed</th></tr>
+<tr><td>Base seed: 29058 + 2026</td><td class="n"><b>31084</b></td></tr>
+<tr><td>Train–test split</td><td class="n">31085</td></tr><tr><td>Outer CV</td><td class="n">31086</td></tr><tr><td>Inner CV</td><td class="n">31087</td></tr><tr><td>Random search sampling</td><td class="n">31088</td></tr><tr><td>Early-stopping monitor split</td><td class="n">31089</td></tr><tr><td>Bootstrap</td><td class="n">31090</td></tr><tr><td>Final weight-init seeds</td><td class="n">31084, 31091, 31092</td></tr></table></div>
+</div></section>
+
+<section class="band" id="s3"><div class="wrap grid">
+<div><h2><span class="stepno">3</span> Preprocessing (ön işleme), fold içinde</h2>
+<p>Her numeric feature (sayısal özellik) üç adımdan geçer: <b>median imputation</b> (eksiği medyanla doldurma), isteğe bağlı <b>clipping</b> (kırpma) ve <b>scaling</b> (ölçekleme). Categorical feature'lar (kategorik özellikler) <b>one-hot encoding</b> ile 0/1 sütunlara çevrilir.</p>
+<p>Kritik nokta: medyan, ortalama, SD ve kırpma sınırları <b>yalnız fit subset'te öğrenilir</b> (<code>fit</code>). Monitor, validation ve test kümelerine bu değerler sadece <b>uygulanır</b> (<code>transform</code>). Test kümesinin ortalamasını bile kullanmak <b>data leakage</b> (veri sızıntısı) olurdu.</p>
+<h3>Scaling neden histogramın şeklini değiştirmez?</h3>
+<p>StandardScaler, MinMaxScaler ve RobustScaler'ın üçü de <b>linear transformation</b>'dır (doğrusal dönüşüm): bir sayı çıkarır, bir sayıya böler. Sıralama ve göreli uzaklıklar korunur; sadece eksen değişir. Değişen şey değerlerin <b>hangi aralıkta</b> durduğudur, model için önemli olan da bu.</p>
+<h3>Clipping ne işe yarar?</h3>
+<p>%1'in altını ve %99'un üstünü sınıra çeker, satırı silmez. campaign'de %99 sınırı 14: 29 kez aranmış müşteri 14'e çekilir (30 satır etkilenir). Sonuç: StandardScaler sonrası en büyük z-score 10,3'ten 5,0'a iner; MinMaxScaler'da verinin yarısı 0,036 yerine 0,077'nin altına düşer, yani sıkışma azalır.</p>
+<div class="try"><b>Simülatörde dene:</b> campaign'i seç, MinMax'a bas, sonra clipping kutusunu aç ve kapat. "Three scalers on a shared axis" grafiğinde MinMax kutusunun açıldığını gör.</div></div>
+<div class="panel"><h3 style="margin-top:0">Bir numeric feature'ın yolu</h3>
+<div class="chips"><span class="chip">ham değer</span><span class="arrow">→</span><span class="chip k">median imputation</span><span class="arrow">→</span><span class="chip k">clipping %1–%99</span><span class="arrow">→</span><span class="chip k">scaler</span><span class="arrow">→</span><span class="chip">MLP girdisi</span></div>
+<h3>Fit nerede, transform nerede?</h3>
+<div class="fig s" id="fitfig"></div>
+<p class="num">pdays = 999 ("daha önce temas yok") silinmedi: pdays_never adlı bir <b>indicator variable</b>'a (gösterge) çevrildi; pdays'in kendisi missing (eksik) sayılıp medyanla dolduruldu.</p></div>
+</div></section>
+
+<section class="band" id="s4"><div class="wrap grid">
+<div><h2><span class="stepno">4</span> Training (eğitim) ve early stopping</h2>
+<p>MLP her <b>epoch</b>'ta (verinin tamamından bir geçiş) ağırlıklarını günceller. <b>Training loss</b> (eğitim kaybı) neredeyse hep düşer; asıl soru modelin görmediği veride de iyileşip iyileşmediğidir. Bunu <b>monitor loss</b> (izleme kaybı) söyler.</p>
+<p><b>Early stopping</b> (erken durdurma): monitor loss 15 epoch (<b>patience</b>, sabır) boyunca yeni bir dip yapmazsa eğitim durur ve en iyi epoch'taki <b>best weights</b> (en iyi ağırlıklar) geri yüklenir. Böylece <b>overfitting</b>'e (aşırı öğrenme) girmeden durulur.</p>
+<p><b>ReduceLROnPlateau</b> (LR scheduler, öğrenme oranı zamanlayıcısı): monitor loss 5 epoch iyileşmezse <b>learning rate</b>'i (öğrenme oranı) yarıya indirir.</p>
+<div class="res"><b>Ayrımı ezberle:</b> training'i kontrol eden metrik <b>BCE loss</b> (monitor set'te), aday seçen metrik <b>AP</b> (inner validation fold'da). İkisi farklı veri parçalarında hesaplanır.</div>
+<div class="try"><b>Simülatörde dene:</b> R6, inner fold 1 seçiliyken patience'ı 15'ten 3'e indir. Eğitim çok daha erken kesilir ve geri yüklenen "best" epoch değişir. Sonra M3'ü (SGD) seç: aynı LR'de 140 epoch'a kadar sürünüyor.</div></div>
+<div class="panel"><h3 style="margin-top:0">Gerçek kayıt: R6, final selection, inner fold 1</h3><div class="fig" id="loss"></div>
+<div class="legend"><span><i style="background:var(--mute)"></i>training loss</span><span><i style="background:var(--sky)"></i>monitor loss</span><span><i style="background:var(--pink)"></i>best epoch ve patience penceresi</span></div></div>
+</div></section>
+
+<section class="band" id="s5"><div class="wrap grid">
+<div><h2><span class="stepno">5</span> Hyperparameter search (hiperparametre araması)</h2>
+<p><b>Hyperparameter</b>, eğitimden önce senin seçtiğin ayardır: optimizer, learning rate, katman sayısı, dropout gibi. Birlikte denenen ayar setine <b>configuration</b> (konfigürasyon) ya da aday denir. İki ayrı arama yapıldı:</p>
+<p><b>Manual search</b> (manuel arama): M1 temel konfigürasyon. M2–M6'nın her biri M1'den <b>tek bir faktörü</b> değiştirir (<b>one-factor-at-a-time</b>). Böylece bir fark çıkarsa nedenini bilirsin.</p>
+<p><b>Random search</b> (rastgele arama): R1–R6 tanımlı bir <b>search space</b>'ten (arama uzayı) <b>ParameterSampler</b> ile çekildi; her optimizer için tam iki aday. LR <b>log scale</b>'de (logaritmik ölçek) örneklendi, çünkü 0,0001 ile 0,001 arasındaki fark 0,009 ile 0,01 arasındakinden çok daha önemlidir.</p>
+<div class="try"><b>Simülatörde dene:</b> Selection rule'u "Mean AP − SD" ve "Fastest" yap. Kazanan değişiyor. Kural bu yüzden sonuçları görmeden önce sabitlendi (<b>pre-specified rule</b>); sonradan kural seçmek <b>selection bias</b> (seçim yanlılığı) yaratır.</div>
+<div class="res"><b>Sonuç:</b> 12 adayın mean AP'si 0,412–0,435 arasında, SD'leri ≈ 0,04–0,06. Farklar SD'den küçük: adaylar pratikte eşdeğer.</div></div>
+<div class="panel"><h3 style="margin-top:0">Manual search: M1'den tek değişiklik</h3>
+<div class="spoke"><div><b>M2</b> optimizer → Adam</div><div><b>M3</b> optimizer → SGD + momentum</div><div><b>M4</b> scaler → MinMax</div><div><b>M5</b> hidden → (64, 32)</div><div><b>M6</b> LR scheduler → off</div></div>
+<p class="num" style="margin-top:10px">M1 = AdamW, hidden (32,), StandardScaler, LR 0,001, weight decay 1e-4, batch 64, ReLU, dropout 0.</p>
+<h3>Random search: her optimizer'dan 2</h3>
+<div class="spoke"><div><b>R1, R2</b> SGD + momentum</div><div><b>R3, R4</b> Adam</div><div><b>R5, R6</b> AdamW</div></div>
+<p class="num" style="margin-top:10px">Search space: hidden (16,)…(128, 64), ReLU/tanh, LR Adam/AdamW 1e-4–1e-2, SGD 1e-3–1e-1, weight decay, batch 32/64/128, scaler, dropout 0/0,2, clipping on/off.</p></div>
+</div></section>
+
+<section class="band" id="s6"><div class="wrap grid">
+<div><h2><span class="stepno">6</span> Nested CV: neden iç içe?</h2>
+<p>Bir aday setini aynı veride hem seçip hem ölçersen skor iyimser çıkar: en şanslı adayı seçmiş olursun. Nested CV bu iki işi ayırır. <b>Inner loop</b> (iç döngü) seçer, <b>outer loop</b> (dış döngü) ölçer. Outer evaluation fold seçim sırasında hiç görülmez.</p>
+<p>Her outer fold'da manual ve random search kendi kazananını seçer. Kazanan outer training set'in tamamında yeniden eğitilir (<b>refit</b>) ve outer evaluation fold'da <b>bir kez</b> ölçülür. Toplam: 3 × 3 × 12 = 108 inner eğitim + 6 refit.</p>
+<div class="res"><b>Önemli:</b> Seçilen aday fold'dan fold'a değişti. Outer skor bu yüzden tek bir konfigürasyonun değil, <b>arama yönteminin</b> genelleme başarısıdır (generalization performance).</div>
+<div class="try"><b>Simülatörde dene:</b> Outer fold 1, 2, 3 arasında geçiş yap. Kazananın değiştiğini ve LogReg'in her fold'da MLP ile başa baş gittiğini gör.</div></div>
+<div class="panel scroll"><table><tr><th>Outer fold</th><th>Manual pick</th><th class="n">Outer AP</th><th>Random pick</th><th class="n">Outer AP</th><th class="n">LogReg</th></tr>
+<tr><td>1</td><td>M3</td><td class="n">0,402</td><td>R6</td><td class="n">0,395</td><td class="n">0,408</td></tr>
+<tr><td>2</td><td>M1</td><td class="n">0,473</td><td>R2</td><td class="n">0,479</td><td class="n">0,469</td></tr>
+<tr><td>3</td><td>M5</td><td class="n">0,408</td><td>R6</td><td class="n">0,412</td><td class="n">0,407</td></tr>
+<tr><td><b>Mean ± SD</b></td><td></td><td class="n"><b>0,427 ± 0,039</b></td><td></td><td class="n"><b>0,429 ± 0,044</b></td><td class="n"><b>0,428</b></td></tr></table>
+<p class="num" style="margin-top:10px">n = 3 fold bağımsız tekrar değildir; SD'yi <b>confidence interval</b> (güven aralığı) gibi okuma. Dummy baseline AP = 0,110 (prevalence).</p></div>
+</div></section>
+
+<section class="band" id="s7"><div class="wrap grid">
+<div><h2><span class="stepno">7</span> Hold-out test ve decision threshold</h2>
+<p>Bütün kararlar bittikten sonra R6, development set'in tamamında üç farklı seed ile eğitildi. Etiket sütunu olmayan test tahminleri <b>lock commit</b> (kilit commit'i) ile GitHub'a yazıldı; kod etiketleri ancak bu commit doğrulandıktan sonra okur. Bu, deneyin zaman sırasını belgeler.</p>
+<p>Model bir <b>probability</b> (olasılık) verir. Sınıf kararı bu olasılığı <b>decision threshold</b> (karar eşiği) ile karşılaştırarak çıkar; ödevde threshold 0,50'de sabit.</p>
+<div class="try"><b>Simülatörde dene:</b> Threshold'u 0,20'ye indir. Sensitivity (duyarlılık) yükselir, precision (kesinlik) düşer: bu <b>trade-off</b>'tur (ödünleşim). AP ve ROC-AUC değişmez, çünkü threshold'dan bağımsızdır. Unutma: test kümesinde threshold seçmek yasak; bu yalnızca öğrenmek için.</div></div>
+<div class="panel"><h3 style="margin-top:0">R6, threshold 0,50, 820 test satırı</h3>
+<div class="cm"><div class="h"></div><div class="h">Predicted: no</div><div class="h">Predicted: yes</div><div class="h" style="text-align:right">Actual: no</div><div class="c">717<small>TN</small></div><div class="c" style="border-color:var(--pink)">13<small>FP</small></div><div class="h" style="text-align:right">Actual: yes</div><div class="c" style="border-color:var(--pink)">74<small>FN</small></div><div class="c" style="border-color:var(--sky)">16<small>TP</small></div></div>
+<div class="scroll" style="margin-top:12px"><table><tr><th>Metric</th><th>Formula</th><th class="n">R6</th></tr>
+<tr><td>Precision (kesinlik)</td><td>TP / (TP + FP)</td><td class="n">0,552</td></tr>
+<tr><td>Sensitivity / recall (duyarlılık)</td><td>TP / (TP + FN)</td><td class="n">0,178</td></tr>
+<tr><td>Specificity (özgüllük)</td><td>TN / (TN + FP)</td><td class="n">0,982</td></tr>
+<tr><td>F1</td><td>2·P·R / (P + R)</td><td class="n">0,269</td></tr>
+<tr><td>ROC-AUC</td><td>threshold-free</td><td class="n">0,766</td></tr>
+<tr><td>AP</td><td>threshold-free</td><td class="n">0,413</td></tr></table></div>
+<p class="num" style="margin-top:8px">Logistic Regression: AP 0,401, ROC-AUC 0,756. Düşük sensitivity, 0,50 threshold'unun %11 prevalence'lı veride yüksek kalmasından gelir.</p></div>
+</div></section>
+
+<section class="band" id="s8"><div class="wrap grid">
+<div><h2><span class="stepno">8</span> Bootstrap confidence interval</h2>
+<p>Tek bir test skoru, o 820 satırın şansına bağlıdır. <b>Bootstrap</b>, test satırlarını <b>sampling with replacement</b> (yerine koyarak örnekleme) ile 1.000 kez yeniden çeker ve metriği her seferinde hesaplar. Dağılımın %2,5 ve %97,5 noktaları <b>95% percentile CI</b>'ı (güven aralığı) verir.</p>
+<p>Aralık geniş, çünkü testte yalnız 90 positive var. 0,317–0,516 aralığı outer CV ortalamasını (0,428) da içine alıyor: test sonucu CV ile tutarlı.</p>
+<div class="try"><b>Simülatörde dene:</b> B'yi 200'den 2000'e çıkar. Aralığın sınırları biraz oynar ama genişliği değişmez; genişliği belirleyen test kümesinin büyüklüğüdür, tekrar sayısı değil.</div>
+<div class="res"><b>Seed stability (seed kararlılığı):</b> Üç weight-init seed'in test AP'si 0,408, 0,413 ve 0,413. Seed etkisi fold'lar arası farkın çok altında.</div></div>
+<div class="panel"><h3 style="margin-top:0">Test AP ve belirsizliği</h3><div class="fig s" id="ci"></div><p class="num" style="margin-top:8px">Test AP (R6) çizgisi bootstrap 95% CI'dır. Outer CV çizgileri ± SD'dir ve CI değildir; yalnız yan yana koymak için gösterildi.</p></div>
+</div></section>
+
+<section class="band" id="yanlis"><div class="wrap">
+<h2>Sık karıştırılanlar</h2>
+<div class="panel scroll"><table class="stack"><thead><tr><th>Yanlış düşünce</th><th>Doğrusu</th></tr></thead><tbody>
+<tr><td data-l="Yanlış">"Scaler değişince histogram değişmeli."</td><td data-l="Doğru">Linear transformation şekli korur; şekli değiştiren clipping'dir.</td></tr>
+<tr><td data-l="Yanlış">"AP ile PR-AUC aynı şey."</td><td data-l="Doğru">AP adım toplamıdır (average_precision_score); trapez yöntemiyle hesaplanan PR-AUC farklı bir sayıdır.</td></tr>
+<tr><td data-l="Yanlış">"Mean ± SD bir güven aralığıdır."</td><td data-l="Doğru">3 fold bağımsız değildir; SD yalnızca fold'lar arası dağılımı betimler.</td></tr>
+<tr><td data-l="Yanlış">"Outer CV en iyi konfigürasyonu seçer."</td><td data-l="Doğru">Seçimi inner CV yapar; outer CV arama yöntemini ölçer.</td></tr>
+<tr><td data-l="Yanlış">"Test skoru düşükse threshold'u ayarlarız."</td><td data-l="Doğru">Test sonucuna bakarak model, threshold veya preprocessing değiştirmek yasaktır.</td></tr>
+<tr><td data-l="Yanlış">"MLP, LogReg'i geçemediyse çalışma başarısız."</td><td data-l="Doğru">H5 bunu öngördü: sinyal birkaç güçlü, büyük ölçüde doğrusal özellikte. Dürüst sonuç bir bulgudur.</td></tr>
+</tbody></table></div>
+</div></section>
+
+<footer class="band"><div class="wrap">Bütün sayılar barisaykent-spec/yapay_sinir_aglari_projesi deposunun <code>results/</code> klasöründen alınmıştır. Etkileşimli sürüm: <a href="https://claude.ai/artifact/8WCJAVQdAhNGajbsf5wHro">MLP Deney Simülatörü</a>. Veri: Moro, Rita ve Cortez (2014), UCI Bank Marketing, doi:10.24432/C5K306.</div></footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const tr=(x,d=3)=>Number(x).toFixed(d).replace('.',',');
+function fig(id,draw){const s=$(id);const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');s.appendChild(svg);const r=()=>{const W=s.clientWidth,H=s.clientHeight;if(W>0)svg.innerHTML=draw(W,H)};const ro=new ResizeObserver(r);ro.observe(s);r()}
+$('units').innerHTML=Array.from({length:100},(_,i)=>`<i style="aspect-ratio:1;border-radius:50%;background:${i<11?'var(--pink)':'var(--line)'}"></i>`).join('');
+
+// nested CV map
+fig('nest',(W,H)=>{const narrow=W<560,l=narrow?78:120,r=12,bw=W-l-r,seg=bw/3;let g='';const rh=28,gap=12,y0=26;
+g+=`<text x="${l}" y="16">Development set · 3.280 satır</text>`;
+for(let k=0;k<3;k++){const y=y0+k*(rh+gap);g+=`<text x="${l-10}" y="${y+rh/2+5}" text-anchor="end">Outer fold ${k+1}</text>`;for(let j=0;j<3;j++){const ev=j==k;g+=`<rect x="${l+j*seg+1}" y="${y}" width="${seg-2}" height="${rh}" rx="4" fill="${ev?'var(--pink)':'var(--sky)'}" opacity="${k==0||ev?1:.55}"/>`;if(seg>84)g+=`<text class="in" x="${l+j*seg+seg/2}" y="${y+rh/2+5}" text-anchor="middle">${ev?'outer eval':'outer train'}</text>`}}
+const zy=y0+3*(rh+gap)+46;
+g+=`<path d="M${l+seg+1},${y0+rh} L${l},${zy-22} M${l+3*seg-1},${y0+rh} L${W-r},${zy-22}" stroke="var(--mute)" stroke-dasharray="3 4" fill="none"/>`;
+g+=`<text x="${l}" y="${zy-28}">Outer fold 1'in eğitim kısmı (2.186 satır) → inner CV, her aday için</text>`;
+const ih=24,ig=10;
+for(let i=0;i<3;i++){const y=zy+i*(ih+ig);g+=`<text x="${l-10}" y="${y+ih/2+5}" text-anchor="end">Inner fold ${i+1}</text>`;
+const trainSegs=[0,1,2].filter(j=>j!=i);const trW=2*seg,monW=trW*.15;let x=l;
+for(let j=0;j<3;j++){if(j==i){g+=`<rect x="${l+j*seg+1}" y="${y}" width="${seg-2}" height="${ih}" rx="4" fill="#fff"/>`;if(seg>84)g+=`<text class="in" x="${l+j*seg+seg/2}" y="${y+ih/2+5}" text-anchor="middle">inner val</text>`}}
+// training region = two segments, last 15% monitor
+const parts=trainSegs.map(j=>[l+j*seg,l+(j+1)*seg]);let remainFit=trW-monW;
+parts.forEach(([a,b])=>{const w=b-a;const f=Math.min(w,Math.max(0,remainFit));remainFit-=f;if(f>0)g+=`<rect x="${a+1}" y="${y}" width="${f-(f==w?2:0)}" height="${ih}" rx="4" fill="var(--sky)"/>`;if(f<w)g+=`<rect x="${a+f}" y="${y}" width="${w-f-1}" height="${ih}" rx="4" fill="var(--sky2)"/>`;
+if(i==0&&f>70)g+=`<text class="in" x="${a+f/2}" y="${y+ih/2+5}" text-anchor="middle">fit</text>`;if(i==0&&w-f>52)g+=`<text class="in" x="${a+f+(w-f)/2}" y="${y+ih/2+5}" text-anchor="middle" style="fill:#fff">monitor</text>`})}
+const ty=zy+3*(ih+ig)+18;g+=`<text x="${l}" y="${ty}">Her inner fold'da 12 aday eğitilir → mean AP en yüksek olan seçilir → outer train'de refit → outer eval'da bir kez ölçülür</text>`;
+if(narrow)g=g.replace('Her inner fold\'da 12 aday eğitilir → mean AP en yüksek olan seçilir → outer train\'de refit → outer eval\'da bir kez ölçülür','12 aday → en yüksek mean AP → refit → outer eval').replace("Outer fold 1'in eğitim kısmı (2.186 satır) → inner CV, her aday için","Outer fold 1 eğitimi → inner CV");
+return g});
+
+// fit vs transform
+fig('fitfig',(W,H)=>{const rows=[['fit subset','fit + transform','var(--sky)'],['monitor set','transform','var(--sky2)'],['inner validation','transform','#fff'],['test set','transform (kilit sonrası)','var(--pink)']];const l=Math.min(150,W*.36),rh=(H-20)/rows.length;let g='';
+g+=`<rect x="${l+10}" y="6" width="${W-l-22}" height="${rh-12}" rx="6" fill="none" stroke="var(--sky)" stroke-dasharray="4 3"/>`;
+rows.forEach((r,i)=>{const y=10+i*rh,cy=y+rh/2;g+=`<rect x="0" y="${cy-14}" width="${l-8}" height="28" rx="5" fill="${r[2]}"/><text class="in" x="${(l-8)/2}" y="${cy+5}" text-anchor="middle" ${r[2]=='var(--sky2)'?'style="fill:#fff"':''}>${r[0]}</text><text x="${l+20}" y="${cy+5}">${r[1]}</text>`;if(i>0)g+=`<path d="M${W-30},${10+rh/2+8} L${W-30},${cy-4}" stroke="var(--mute)" fill="none"/><path d="M${W-35},${cy-9} L${W-30},${cy-2} L${W-25},${cy-9}" stroke="var(--mute)" fill="none"/>`});
+g+=`<text x="${W-38}" y="${10+rh/2+5}" text-anchor="end" style="fill:var(--sky)">öğrenilen değerler</text>`;return g});
+
+// loss curve (real record)
+const LH=[[0.5031,0.3443],[0.2891,0.3134],[0.2731,0.3134],[0.2657,0.3055],[0.2645,0.2981],[0.2601,0.2956],[0.259,0.2958],[0.2568,0.2927],[0.2544,0.2921],[0.2532,0.2903],[0.2519,0.2896],[0.253,0.2887],[0.2535,0.288],[0.2516,0.2845],[0.2515,0.2866],[0.2517,0.2871],[0.2499,0.2863],[0.2508,0.2853],[0.2487,0.2836],[0.2484,0.2875],[0.2477,0.2835],[0.2458,0.2832],[0.2516,0.2827],[0.248,0.2867],[0.2458,0.2867],[0.2471,0.2854],[0.2453,0.2843],[0.2447,0.2856],[0.2459,0.2838],[0.2434,0.2838],[0.2432,0.2835],[0.243,0.284],[0.2439,0.2843],[0.2451,0.283],[0.2445,0.2842],[0.2421,0.2834],[0.2433,0.2835],[0.2421,0.2829]];
+fig('loss',(W,H)=>{const m={l:48,r:14,t:16,b:30},n=LH.length,lo=.235,hi=.36;const x=e=>m.l+(e-1)/(n-1)*(W-m.l-m.r),y=v=>m.t+(hi-Math.min(hi,v))/(hi-lo)*(H-m.t-m.b);let g='';
+[.24,.27,.30,.33].forEach(v=>g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${m.l-6}" y="${y(v)+4}" text-anchor="end">${tr(v,2)}</text>`);
+[1,10,20,30,38].forEach(e=>g+=`<text x="${x(e)}" y="${H-m.b+18}" text-anchor="middle">${e}</text>`);g+=`<text x="${W-m.r}" y="${H-4}" text-anchor="end">epoch</text>`;
+g+=`<rect x="${x(23)}" y="${m.t}" width="${x(38)-x(23)}" height="${H-m.t-m.b}" fill="var(--pink)" opacity=".12"/>`;
+const p=k=>LH.map((r,i)=>(i?'L':'M')+x(i+1).toFixed(1)+','+y(r[k]).toFixed(1)).join('');
+g+=`<path d="${p(0)}" fill="none" stroke="var(--mute)" stroke-width="1.5"/><path d="${p(1)}" fill="none" stroke="var(--sky)" stroke-width="2.5"/>`;
+g+=`<circle cx="${x(23)}" cy="${y(.2827)}" r="6" fill="var(--pink)"/><line x1="${x(38)}" x2="${x(38)}" y1="${m.t}" y2="${H-m.b}" stroke="var(--pink)" stroke-dasharray="4 4"/>`;
+g+=`<text x="${(x(23)+x(38))/2}" y="${m.t+14}" text-anchor="middle">patience = 15</text><text x="${x(23)-8}" y="${y(.2827)+24}" text-anchor="end">best epoch 23 (geri yüklenir)</text><text x="${x(38)-6}" y="${H-m.b-8}" text-anchor="end">stop 38</text>`;
+g+=`<text x="${x(3)}" y="${y(.31)-14}">LR: 0,0021 → 0,0011 → 0,0005</text>`;return g});
+
+// CI
+fig('ci',(W,H)=>{const m={l:120,r:20},lo=.25,hi=.58,x=v=>m.l+(v-lo)/(hi-lo)*(W-m.l-m.r);const rows=[['Test AP (R6)',.413,.317,.516,'var(--pink)'],['Outer CV, random',.429,.429-.044,.429+.044,'var(--sky)'],['Outer CV, LogReg',.428,.428-.036,.428+.036,'var(--mute)'],['Test AP (LogReg)',.401,null,null,'var(--mute)']];const rh=(H-40)/rows.length;let g='';
+[.3,.4,.5].forEach(v=>g+=`<line x1="${x(v)}" x2="${x(v)}" y1="8" y2="${H-28}" stroke="var(--line)"/><text x="${x(v)}" y="${H-10}" text-anchor="middle">${tr(v,1)}</text>`);
+rows.forEach((r,i)=>{const cy=14+i*rh+rh/2;g+=`<text x="${m.l-10}" y="${cy+4}" text-anchor="end">${r[0]}</text>`;if(r[2]!=null)g+=`<line x1="${x(r[2])}" x2="${x(r[3])}" y1="${cy}" y2="${cy}" stroke="${r[4]}" stroke-width="${i==0?4:2}" stroke-linecap="round"/>`;g+=`<circle cx="${x(r[1])}" cy="${cy}" r="${i==0?7:5}" fill="${r[4]}"/>`});
+g+=`<text x="${W-m.r}" y="${H-10}" text-anchor="end">AP</text>`;return g});
+}
+</script>

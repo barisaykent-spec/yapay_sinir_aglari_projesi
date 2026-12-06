@@ -150,7 +150,7 @@ footer{color:var(--mute);font-size:14px}
 <p>Development set 3 <b>outer fold</b>'a (dış kat) ayrılır. Her <b>outer training set</b>'te (dış eğitim kümesi) 12 aday 3 <b>inner fold</b>'da (iç kat) eğitilir: toplam 108 eğitim. Her arama kendi kazananını seçer; kazanan outer training set'te yeniden eğitilir (<b>refit</b>) ve <b>outer evaluation fold</b>'da (dış değerlendirme katı) <b>yalnız bir kez</b> ölçülür.</p>
 <div class="ctl"><label>Outer fold (dış kat)</label><div class="seg" id="ofSeg"><button aria-pressed="true" data-v="1">1</button><button aria-pressed="false" data-v="2">2</button><button aria-pressed="false" data-v="3">3</button></div></div>
 <div id="ofK" class="kpis"></div>
-<p class="note">Seçilen aday fold'dan fold'a değişir (ör. M3, M5, R1, R6). Outer skorlar tek bir konfigürasyonun değil, arama <b>yönteminin</b> <b>generalization performance</b>'ını (genelleme başarısı) ölçer.</p></div>
+<p class="note">Seçilen aday fold'dan fold'a değişir (manual: M3, M1, M5; random: R6, R2, R6). Outer skorlar tek bir konfigürasyonun değil, arama <b>yönteminin</b> <b>generalization performance</b>'ını (genelleme başarısı) ölçer.</p></div>
 <div class="panel"><div class="fig" id="ofFig" style="min-height:360px"></div></div>
 </div>
 <div class="wrap grid" style="margin-top:24px"><div><h3>Outer CV summary (dış CV özeti)</h3><p>Noktalar fold'ları, pembe çizgi <b>mean</b>'i (ortalama) gösterir. Manual search, random search ve <b>Logistic Regression</b> aynı düzeyde; <b>Dummy baseline</b> (her zaman prevalence tahmin eden referans) 0,11'de kalıyor. n = 3 fold bağımsız tekrar değildir; SD'yi <b>confidence interval</b> (güven aralığı) gibi yorumlama.</p>

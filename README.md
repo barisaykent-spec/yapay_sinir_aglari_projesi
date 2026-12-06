@@ -25,7 +25,7 @@ Değerlerin kaynağı: `results/outer_cv_summary.csv`, `results/test_metrics.csv
 python -m http.server 8000 --directory docs/simulator
 ```
 
-Ardından tarayıcıda http://localhost:8000 adresini açın. Test eşiği bölümü yalnızca öğretim amaçlıdır; ödevde eşik 0,50'de sabittir.
+Ardından tarayıcıda http://localhost:8000 adresini açın. Süreci adım adım anlatan rehber: http://localhost:8000/rehber.html Test eşiği bölümü yalnızca öğretim amaçlıdır; ödevde eşik 0,50'de sabittir.
 
 ## Colab'da çalıştırma
 
