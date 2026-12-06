@@ -82,6 +82,7 @@ footer{color:var(--mute);font-size:14px}
 <header class="band"><div class="wrap">
 <h1>MLP Deney Simülatörü</h1>
 <p class="lead">Barış, bu sayfa ödevindeki <b>pipeline</b>'ın (süreç) sekiz adımını <b>gerçek veri ve gerçek sonuçlarla</b> oynatır: UCI Bank Marketing <b>development set</b>'i (geliştirme kümesi), 12 adayın kaydedilmiş <b>training history</b>'leri (eğitim geçmişleri) ve <b>locked test predictions</b> (kilitli test tahminleri). Sonuç: <b>seçilen model R6, test AP (average precision) 0,413</b>; Logistic Regression 0,401. İkisi aynı düzeyde. Kavramlar İngilizce, Türkçe karşılıkları parantez içinde; sayfanın sonunda bir <a href="#glossary" style="color:var(--sky)">glossary</a> (sözlük) var.</p>
+<p><a class="btn" href="rehber.html" style="display:inline-block;text-decoration:none">Süreç rehberini oku (guide)</a></p>
 <nav class="route" id="route" aria-label="Pipeline steps"></nav>
 <p id="load">Loading data (veri yükleniyor)…</p>
 </div></header>
@@ -89,7 +90,7 @@ footer{color:var(--mute);font-size:14px}
 <div class="nav"><div class="wrap" id="nav"></div></div>
 
 <section id="veri" class="band"><div class="wrap grid">
-<div><h2>1 · Data split (veri bölme)</h2>
+<div><h2>1 · Data split (veri bölme)</h2><p style="margin:-4px 0 12px"><a href="rehber.html#s1" style="color:var(--sky);font-size:14px">Bu adımı rehberde oku →</a></p>
 <p>4.119 satırdan <b>duration</b> çıkarıldı: görüşme bitmeden bilinmediği için <b>target leakage</b> (hedef sızıntısı) yaratır. Ardından 19 <b>exact duplicate</b> (birebir aynı) satır silindi. Kalan 4.100 satır <b>stratified split</b> (sınıf oranını koruyan bölme) ile %80 <b>development set</b> (geliştirme kümesi) ve %20 <b>hold-out test set</b> (bağımsız test kümesi) olarak ayrıldı.</p>
 <div class="rule">Kural: test set; <b>EDA</b> (keşifsel veri analizi), <b>scaler fit</b> (ölçekleyici öğrenimi), <b>model selection</b> (model seçimi) veya <b>threshold tuning</b> (eşik ayarı) için kullanılmaz. Yalnız <b>lock commit</b>'inden (kilit commit'i) sonra bir kez açılır.</div>
 <h3>Class imbalance (sınıf dengesizliği) neden önemli?</h3>
@@ -101,7 +102,7 @@ footer{color:var(--mute);font-size:14px}
 </div></section>
 
 <section id="seed" class="band"><div class="wrap grid">
-<div><h2>2 · Seed derivation (seed türetme)</h2>
+<div><h2>2 · Seed derivation (seed türetme)</h2><p style="margin:-4px 0 12px"><a href="rehber.html#s2" style="color:var(--sky);font-size:14px">Bu adımı rehberde oku →</a></p>
 <p><b>Base seed</b> (temel seed) = öğrenci numarasının son beş hanesi + 2026. Her <b>sub-seed</b> (alt seed) bundan sabit bir <b>offset</b> ile türetilir. Böylece aynı numara her zaman aynı split'i, aynı fold'ları ve aynı <b>weight initialization</b>'ı (ağırlık başlangıcı) üretir. Buna <b>reproducibility</b> (tekrarlanabilirlik) denir.</p>
 <label class="ctl" style="color:var(--mute)">Student number (öğrenci no.) <input type="number" id="sno" value="244329058" inputmode="numeric" style="width:12em"></label>
 <p class="note">Numarayı değiştirince bütün seed'ler değişir. Ödevde kullanılan değer 244329058 → base seed 31084.</p></div>
@@ -109,7 +110,7 @@ footer{color:var(--mute);font-size:14px}
 </div></section>
 
 <section id="onisleme" class="band"><div class="wrap grid">
-<div><h2>3 · Preprocessing inside each fold (kat içi ön işleme)</h2>
+<div><h2>3 · Preprocessing inside each fold (kat içi ön işleme)</h2><p style="margin:-4px 0 12px"><a href="rehber.html#s3" style="color:var(--sky);font-size:14px">Bu adımı rehberde oku →</a></p>
 <p><b>Numeric features</b> (sayısal özellikler) sırayla üç adımdan geçer: <b>median imputation</b> (medyanla eksik tamamlama), isteğe bağlı <b>percentile clipping</b> (%1–%99 yüzdelik kırpma) ve <b>scaling</b> (ölçekleme). pdays = 999 "daha önce temas yok" demektir: silinmedi, pdays_never adlı bir <b>indicator variable</b>'a (gösterge değişken) çevrildi; pdays ise <b>missing value</b> (eksik değer) sayılıp median ile dolduruldu.</p>
 <div class="ctl"><label>Feature (özellik) <select id="ppCol"></select></label></div>
 <div class="ctl"><div class="seg" id="ppSc"><button aria-pressed="true" data-v="standard">Standard</button><button aria-pressed="false" data-v="minmax">MinMax</button><button aria-pressed="false" data-v="robust">Robust</button></div>
@@ -123,7 +124,7 @@ footer{color:var(--mute);font-size:14px}
 </div></section>
 
 <section id="egitim" class="band"><div class="wrap grid">
-<div><h2>4 · Training and early stopping (eğitim ve erken durdurma)</h2>
+<div><h2>4 · Training and early stopping (eğitim ve erken durdurma)</h2><p style="margin:-4px 0 12px"><a href="rehber.html#s4" style="color:var(--sky);font-size:14px">Bu adımı rehberde oku →</a></p>
 <p>Her eğitimde <b>inner training data</b>'nın (iç eğitim verisi) %15'i <b>monitor set</b> (izleme kümesi) olarak ayrılır. Eğitimi bu kümedeki <b>BCE loss</b> (binary cross-entropy kaybı) kontrol eder: loss 15 <b>epoch</b> boyunca iyileşmezse eğitim durur ve <b>best weights</b> (en iyi ağırlıklar) geri yüklenir. Bu bekleme süresine <b>patience</b> (sabır) denir. Aday seçen metrik ise ayrı <b>inner validation fold</b>'daki (iç doğrulama katı) <b>AP</b>'dir (average precision). Kısaca: training'i loss, <b>model selection</b>'ı AP yönetir.</p>
 <div class="ctl"><label>Candidate (aday) <select id="trC"></select></label><label>Inner fold (iç kat) <select id="trF"><option>1</option><option>2</option><option>3</option></select></label></div>
 <div class="ctl"><label>Early-stopping patience <input type="range" id="trP" min="1" max="15" value="15"> <b id="trPv">15</b></label></div>
@@ -135,7 +136,7 @@ footer{color:var(--mute);font-size:14px}
 </div></section>
 
 <section id="arama" class="band"><div class="wrap grid">
-<div><h2>5 · Hyperparameter search (hiperparametre araması)</h2>
+<div><h2>5 · Hyperparameter search (hiperparametre araması)</h2><p style="margin:-4px 0 12px"><a href="rehber.html#s5" style="color:var(--sky);font-size:14px">Bu adımı rehberde oku →</a></p>
 <p><b>Manual search</b> (manuel arama) M1–M6 hipotezlere dayanır ve M1'den tek bir faktör değiştirir (<b>one-factor-at-a-time</b>). R1–R6 <b>random search</b> (rastgele arama) ile, her <b>optimizer</b> için tam iki aday olacak şekilde örneklendi. Hepsi nested CV başlamadan önce commit'lendi. Grafik, tüm development set'teki yeni <b>inner CV</b>'nin (3 fold) <b>mean AP ± SD</b> (ortalama ± standart sapma) değerleridir.</p>
 <h3>Selection rule'u (seçim kuralı) değiştir</h3>
 <div class="seg" id="ruleSeg" style="flex-wrap:wrap"><button aria-pressed="true" data-v="ap">Highest mean AP</button><button aria-pressed="false" data-v="cons">Mean AP − SD</button><button aria-pressed="false" data-v="fast">Fastest</button></div>
@@ -146,7 +147,7 @@ footer{color:var(--mute);font-size:14px}
 <div class="wrap panel scroll" style="margin-top:20px"><table id="candT"></table></div></section>
 
 <section id="nested" class="band"><div class="wrap grid">
-<div><h2>6 · Nested cross-validation (iç içe çapraz doğrulama)</h2>
+<div><h2>6 · Nested cross-validation (iç içe çapraz doğrulama)</h2><p style="margin:-4px 0 12px"><a href="rehber.html#s6" style="color:var(--sky);font-size:14px">Bu adımı rehberde oku →</a></p>
 <p>Development set 3 <b>outer fold</b>'a (dış kat) ayrılır. Her <b>outer training set</b>'te (dış eğitim kümesi) 12 aday 3 <b>inner fold</b>'da (iç kat) eğitilir: toplam 108 eğitim. Her arama kendi kazananını seçer; kazanan outer training set'te yeniden eğitilir (<b>refit</b>) ve <b>outer evaluation fold</b>'da (dış değerlendirme katı) <b>yalnız bir kez</b> ölçülür.</p>
 <div class="ctl"><label>Outer fold (dış kat)</label><div class="seg" id="ofSeg"><button aria-pressed="true" data-v="1">1</button><button aria-pressed="false" data-v="2">2</button><button aria-pressed="false" data-v="3">3</button></div></div>
 <div id="ofK" class="kpis"></div>
@@ -158,7 +159,7 @@ footer{color:var(--mute);font-size:14px}
 <div class="panel"><div class="fig s" id="omFig"></div></div></div></section>
 
 <section id="test" class="band"><div class="wrap grid">
-<div><h2>7 · Hold-out test and threshold (bağımsız test ve karar eşiği)</h2>
+<div><h2>7 · Hold-out test and threshold (bağımsız test ve karar eşiği)</h2><p style="margin:-4px 0 12px"><a href="rehber.html#s7" style="color:var(--sky);font-size:14px">Bu adımı rehberde oku →</a></p>
 <p><b>Locked file</b>'daki (kilitli dosya) 820 test tahmini (seed 31084 ile R6 ve Logistic Regression) <b>ground truth</b> (gerçek etiketler) ile karşılaştırılır. Model bir <b>probability</b> (olasılık) üretir; <b>class prediction</b> (sınıf tahmini) bu olasılığı <b>decision threshold</b> (karar eşiği) ile kıyaslayarak çıkar.</p>
 <div class="note"><b>Önemli:</b> Ödevde threshold 0,50'de sabittir ve test set'te threshold seçmek yasaktır. Bu kaydırıcı yalnız threshold'un <b>sensitivity–specificity trade-off</b>'unu (duyarlılık–özgüllük dengesi) nasıl değiştirdiğini görmen için.</div>
 <div class="ctl"><label>Threshold (eşik) <input type="range" id="thr" min="2" max="90" value="50"> <b id="thrv">0,50</b></label><button class="btn" id="thrReset" type="button" style="background:var(--line)">Reset to 0,50</button></div>
@@ -169,7 +170,7 @@ footer{color:var(--mute);font-size:14px}
 </div></section>
 
 <section id="bootstrap" class="band"><div class="wrap grid">
-<div><h2>8 · Bootstrap confidence interval (güven aralığı)</h2>
+<div><h2>8 · Bootstrap confidence interval (güven aralığı)</h2><p style="margin:-4px 0 12px"><a href="rehber.html#s8" style="color:var(--sky);font-size:14px">Bu adımı rehberde oku →</a></p>
 <p>820 test satırı <b>sampling with replacement</b> (yerine koyarak örnekleme) ile yeniden örneklenir ve metrik her <b>resample</b>'da tekrar hesaplanır. Dağılımın %2,5 ve %97,5 <b>percentile</b>'ları (yüzdelikleri) %95 <b>percentile CI</b>'ı verir. Tek sınıflı resample'lar atılıp yeniden çekilir.</p>
 <div class="ctl"><label>Metric <select id="bsM"><option value="ap">AP</option><option value="auc">ROC-AUC</option><option value="f1">F1 (threshold 0,50)</option></select></label><label>Resamples, B (tekrar) <select id="bsB"><option>200</option><option selected>1000</option><option>2000</option></select></label><label>Seed <input type="number" id="bsS" value="31090" style="width:7em"></label><button class="btn" id="bsRun" type="button">Run</button></div>
 <div class="kpis" id="bsK"></div>
@@ -192,7 +193,7 @@ const n0=x=>Math.round(x).toLocaleString('tr-TR');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const STEPS=[['veri','Data split','veri bölme · 4.119 → 3.280 / 820'],['seed','Seed','tohum · 31084'],['onisleme','Preprocessing','ön işleme · fit inside fold'],['egitim','Training','eğitim · early stopping'],['arama','Search','arama · 6 manual + 6 random'],['nested','Nested CV','iç içe CV · 3 × 3 folds'],['test','Hold-out test','bağımsız test · locked'],['bootstrap','Bootstrap','95% CI (güven aralığı)']];
 $('route').innerHTML=STEPS.map((s,i)=>`<a class="stop${i==6?' hot':''}" href="#${s[0]}"><b>${i+1}. ${s[1]}</b><span>${s[2]}</span></a>`).join('');
-$('nav').innerHTML=STEPS.map((s,i)=>`<a href="#${s[0]}">${i+1}. ${s[1]}</a>`).join('')+'<a href="#glossary">Glossary</a>';
+$('nav').innerHTML=STEPS.map((s,i)=>`<a href="#${s[0]}">${i+1}. ${s[1]}</a>`).join('')+'<a href="#glossary">Glossary</a><a href="rehber.html" style="color:var(--pink);font-weight:600">Rehber →</a>';
 function seg(id,cb){const el=$(id);el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;el.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));cb(b.dataset.v)});return()=>el.querySelector('[aria-pressed=true]').dataset.v}
 function fig(id,draw){const s=$(id);const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');s.appendChild(svg);const r=()=>{const W=s.clientWidth,H=s.clientHeight;if(W>0)svg.innerHTML=draw(W,H)};const ro=new ResizeObserver(r);ro.observe(s);return r}
 const sc=(d0,d1,r0,r1)=>v=>r0+(v-d0)/((d1-d0)||1)*(r1-r0);

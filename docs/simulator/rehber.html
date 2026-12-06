@@ -1,3 +1,8 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>MLP Pipeline Rehberi</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -65,14 +70,22 @@ th,td{padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
 td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 code{font-size:14px;background:var(--bg);padding:1px 5px;border-radius:4px}
 footer{color:var(--mute);font-size:14px}
+.topbar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;display:flex;justify-content:space-between;gap:12px;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--line);padding:10px max(5vw,16px,env(safe-area-inset-right,0px)) 10px max(5vw,16px,env(safe-area-inset-left,0px));font-size:15px}
+.topbar a{color:var(--sky);text-decoration:none;font-weight:600}
+.topbar span{color:var(--mute)}
+body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:6}
 @media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}.route{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){table{font-size:14px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;text-align:right}.stack td::before{content:attr(data-l);color:var(--mute);text-align:left;flex:0 0 38%}}
 </style>
+</head>
+<body>
 
+
+<div class="topbar"><a href="index.html">← MLP Deney Simülatörü</a><span>Rehber</span></div>
 <header class="band"><div class="wrap">
 <h1>MLP Pipeline Rehberi</h1>
 <p class="lead">Barış, bu sayfa simülatördeki sekiz adımı sırayla anlatır. Bütün süreç üç cümleye sığar: <b>inner CV</b> (iç çapraz doğrulama) aday seçer, <b>outer CV</b> (dış çapraz doğrulama) arama yönteminin ne kadar iyi genellediğini ölçer, <b>hold-out test set</b> (bağımsız test kümesi) ise tahminler kilitlendikten sonra bir kez açılır. Kavramlar İngilizce, Türkçe karşılıkları parantez içinde.</p>
-<a class="cta" href="https://claude.ai/artifact/8WCJAVQdAhNGajbsf5wHro">Simülatörü aç</a>
+<a class="cta" href="index.html">← Simülatöre dön</a>
 </div></header>
 
 <section class="band" id="harita"><div class="wrap">
@@ -93,7 +106,7 @@ footer{color:var(--mute);font-size:14px}
 <div><h2><span class="stepno">1</span> Data split (veri bölme)</h2>
 <p>Ham dosyada 4.119 satır var. <b>duration</b> (görüşme süresi) çıkarıldı, çünkü görüşme bitmeden bilinmez; modele girseydi <b>target leakage</b> (hedef sızıntısı) olurdu. Sonra 19 <b>exact duplicate</b> (birebir aynı satır) silindi: aynı satır hem eğitimde hem testte olursa model ezberlediğini "tahmin etmiş" görünür.</p>
 <p>Kalan 4.100 satır <b>stratified split</b> (sınıf oranını koruyan bölme) ile ayrıldı. Böylece iki parçada da positive oranı %11.</p>
-<div class="try"><b>Simülatörde dene:</b> "Always no" düğmesine bas. Herkese "no" diyen model %89 accuracy (doğruluk) alıyor ama tek bir müşteriyi yakalamıyor. <b>Class imbalance</b> (sınıf dengesizliği) yüzünden accuracy yanıltıcı; birincil metrik bu yüzden <b>AP</b> (average precision).</div></div>
+<div class="try"><b>Simülatörde dene:</b> "Always no" düğmesine bas. Herkese "no" diyen model %89 accuracy (doğruluk) alıyor ama tek bir müşteriyi yakalamıyor. <b>Class imbalance</b> (sınıf dengesizliği) yüzünden accuracy yanıltıcı; birincil metrik bu yüzden <b>AP</b> (average precision). <a href="index.html#veri">Simülatörde aç →</a></div></div>
 <div class="panel"><h3 style="margin-top:0">4.100 satır nereye gitti?</h3>
 <div class="bar"><div style="width:80%;background:var(--sky)">Development 3.280</div><div style="width:20%;background:var(--pink)">Test 820</div></div>
 <p class="num" style="margin-top:8px">360 + 90 = 450 positive (vadeli mevduat açan). Test kümesi model seçiminde hiç kullanılmadı.</p>
@@ -105,7 +118,7 @@ footer{color:var(--mute);font-size:14px}
 <div><h2><span class="stepno">2</span> Seed (tohum) ve reproducibility</h2>
 <p>Bilgisayardaki "rastgelelik" aslında bir başlangıç sayısından (<b>seed</b>) üretilir. Aynı seed her seferinde aynı karıştırmayı, aynı fold'ları ve aynı <b>weight initialization</b>'ı (ağırlık başlangıcı) verir. Ödevin kuralı: <b>base seed</b> = öğrenci numarasının son beş hanesi + 2026.</p>
 <p>Her iş için ayrı bir <b>sub-seed</b> (alt seed) kullanıldı. Böylece örneğin bootstrap'i değiştirmek data split'i etkilemez.</p>
-<div class="try"><b>Simülatörde dene:</b> Öğrenci numarasını değiştir; tablodaki bütün seed'ler birlikte değişir. Bu, sonuçların "şanslı bir seed" seçilerek elde edilmediğini gösterir: seed kural ile sabitlendi.</div></div>
+<div class="try"><b>Simülatörde dene:</b> Öğrenci numarasını değiştir; tablodaki bütün seed'ler birlikte değişir. Bu, sonuçların "şanslı bir seed" seçilerek elde edilmediğini gösterir: seed kural ile sabitlendi. <a href="index.html#seed">Simülatörde aç →</a></div></div>
 <div class="panel scroll"><table><tr><th>Purpose (amaç)</th><th>Seed</th></tr>
 <tr><td>Base seed: 29058 + 2026</td><td class="n"><b>31084</b></td></tr>
 <tr><td>Train–test split</td><td class="n">31085</td></tr><tr><td>Outer CV</td><td class="n">31086</td></tr><tr><td>Inner CV</td><td class="n">31087</td></tr><tr><td>Random search sampling</td><td class="n">31088</td></tr><tr><td>Early-stopping monitor split</td><td class="n">31089</td></tr><tr><td>Bootstrap</td><td class="n">31090</td></tr><tr><td>Final weight-init seeds</td><td class="n">31084, 31091, 31092</td></tr></table></div>
@@ -119,7 +132,7 @@ footer{color:var(--mute);font-size:14px}
 <p>StandardScaler, MinMaxScaler ve RobustScaler'ın üçü de <b>linear transformation</b>'dır (doğrusal dönüşüm): bir sayı çıkarır, bir sayıya böler. Sıralama ve göreli uzaklıklar korunur; sadece eksen değişir. Değişen şey değerlerin <b>hangi aralıkta</b> durduğudur, model için önemli olan da bu.</p>
 <h3>Clipping ne işe yarar?</h3>
 <p>%1'in altını ve %99'un üstünü sınıra çeker, satırı silmez. campaign'de %99 sınırı 14: 29 kez aranmış müşteri 14'e çekilir (30 satır etkilenir). Sonuç: StandardScaler sonrası en büyük z-score 10,3'ten 5,0'a iner; MinMaxScaler'da verinin yarısı 0,036 yerine 0,077'nin altına düşer, yani sıkışma azalır.</p>
-<div class="try"><b>Simülatörde dene:</b> campaign'i seç, MinMax'a bas, sonra clipping kutusunu aç ve kapat. "Three scalers on a shared axis" grafiğinde MinMax kutusunun açıldığını gör.</div></div>
+<div class="try"><b>Simülatörde dene:</b> campaign'i seç, MinMax'a bas, sonra clipping kutusunu aç ve kapat. "Three scalers on a shared axis" grafiğinde MinMax kutusunun açıldığını gör. <a href="index.html#onisleme">Simülatörde aç →</a></div></div>
 <div class="panel"><h3 style="margin-top:0">Bir numeric feature'ın yolu</h3>
 <div class="chips"><span class="chip">ham değer</span><span class="arrow">→</span><span class="chip k">median imputation</span><span class="arrow">→</span><span class="chip k">clipping %1–%99</span><span class="arrow">→</span><span class="chip k">scaler</span><span class="arrow">→</span><span class="chip">MLP girdisi</span></div>
 <h3>Fit nerede, transform nerede?</h3>
@@ -133,7 +146,7 @@ footer{color:var(--mute);font-size:14px}
 <p><b>Early stopping</b> (erken durdurma): monitor loss 15 epoch (<b>patience</b>, sabır) boyunca yeni bir dip yapmazsa eğitim durur ve en iyi epoch'taki <b>best weights</b> (en iyi ağırlıklar) geri yüklenir. Böylece <b>overfitting</b>'e (aşırı öğrenme) girmeden durulur.</p>
 <p><b>ReduceLROnPlateau</b> (LR scheduler, öğrenme oranı zamanlayıcısı): monitor loss 5 epoch iyileşmezse <b>learning rate</b>'i (öğrenme oranı) yarıya indirir.</p>
 <div class="res"><b>Ayrımı ezberle:</b> training'i kontrol eden metrik <b>BCE loss</b> (monitor set'te), aday seçen metrik <b>AP</b> (inner validation fold'da). İkisi farklı veri parçalarında hesaplanır.</div>
-<div class="try"><b>Simülatörde dene:</b> R6, inner fold 1 seçiliyken patience'ı 15'ten 3'e indir. Eğitim çok daha erken kesilir ve geri yüklenen "best" epoch değişir. Sonra M3'ü (SGD) seç: aynı LR'de 140 epoch'a kadar sürünüyor.</div></div>
+<div class="try"><b>Simülatörde dene:</b> R6, inner fold 1 seçiliyken patience'ı 15'ten 3'e indir. Eğitim çok daha erken kesilir ve geri yüklenen "best" epoch değişir. Sonra M3'ü (SGD) seç: aynı LR'de 140 epoch'a kadar sürünüyor. <a href="index.html#egitim">Simülatörde aç →</a></div></div>
 <div class="panel"><h3 style="margin-top:0">Gerçek kayıt: R6, final selection, inner fold 1</h3><div class="fig" id="loss"></div>
 <div class="legend"><span><i style="background:var(--mute)"></i>training loss</span><span><i style="background:var(--sky)"></i>monitor loss</span><span><i style="background:var(--pink)"></i>best epoch ve patience penceresi</span></div></div>
 </div></section>
@@ -143,7 +156,7 @@ footer{color:var(--mute);font-size:14px}
 <p><b>Hyperparameter</b>, eğitimden önce senin seçtiğin ayardır: optimizer, learning rate, katman sayısı, dropout gibi. Birlikte denenen ayar setine <b>configuration</b> (konfigürasyon) ya da aday denir. İki ayrı arama yapıldı:</p>
 <p><b>Manual search</b> (manuel arama): M1 temel konfigürasyon. M2–M6'nın her biri M1'den <b>tek bir faktörü</b> değiştirir (<b>one-factor-at-a-time</b>). Böylece bir fark çıkarsa nedenini bilirsin.</p>
 <p><b>Random search</b> (rastgele arama): R1–R6 tanımlı bir <b>search space</b>'ten (arama uzayı) <b>ParameterSampler</b> ile çekildi; her optimizer için tam iki aday. LR <b>log scale</b>'de (logaritmik ölçek) örneklendi, çünkü 0,0001 ile 0,001 arasındaki fark 0,009 ile 0,01 arasındakinden çok daha önemlidir.</p>
-<div class="try"><b>Simülatörde dene:</b> Selection rule'u "Mean AP − SD" ve "Fastest" yap. Kazanan değişiyor. Kural bu yüzden sonuçları görmeden önce sabitlendi (<b>pre-specified rule</b>); sonradan kural seçmek <b>selection bias</b> (seçim yanlılığı) yaratır.</div>
+<div class="try"><b>Simülatörde dene:</b> Selection rule'u "Mean AP − SD" ve "Fastest" yap. Kazanan değişiyor. Kural bu yüzden sonuçları görmeden önce sabitlendi (<b>pre-specified rule</b>); sonradan kural seçmek <b>selection bias</b> (seçim yanlılığı) yaratır. <a href="index.html#arama">Simülatörde aç →</a></div>
 <div class="res"><b>Sonuç:</b> 12 adayın mean AP'si 0,412–0,435 arasında, SD'leri ≈ 0,04–0,06. Farklar SD'den küçük: adaylar pratikte eşdeğer.</div></div>
 <div class="panel"><h3 style="margin-top:0">Manual search: M1'den tek değişiklik</h3>
 <div class="spoke"><div><b>M2</b> optimizer → Adam</div><div><b>M3</b> optimizer → SGD + momentum</div><div><b>M4</b> scaler → MinMax</div><div><b>M5</b> hidden → (64, 32)</div><div><b>M6</b> LR scheduler → off</div></div>
@@ -158,7 +171,7 @@ footer{color:var(--mute);font-size:14px}
 <p>Bir aday setini aynı veride hem seçip hem ölçersen skor iyimser çıkar: en şanslı adayı seçmiş olursun. Nested CV bu iki işi ayırır. <b>Inner loop</b> (iç döngü) seçer, <b>outer loop</b> (dış döngü) ölçer. Outer evaluation fold seçim sırasında hiç görülmez.</p>
 <p>Her outer fold'da manual ve random search kendi kazananını seçer. Kazanan outer training set'in tamamında yeniden eğitilir (<b>refit</b>) ve outer evaluation fold'da <b>bir kez</b> ölçülür. Toplam: 3 × 3 × 12 = 108 inner eğitim + 6 refit.</p>
 <div class="res"><b>Önemli:</b> Seçilen aday fold'dan fold'a değişti. Outer skor bu yüzden tek bir konfigürasyonun değil, <b>arama yönteminin</b> genelleme başarısıdır (generalization performance).</div>
-<div class="try"><b>Simülatörde dene:</b> Outer fold 1, 2, 3 arasında geçiş yap. Kazananın değiştiğini ve LogReg'in her fold'da MLP ile başa baş gittiğini gör.</div></div>
+<div class="try"><b>Simülatörde dene:</b> Outer fold 1, 2, 3 arasında geçiş yap. Kazananın değiştiğini ve LogReg'in her fold'da MLP ile başa baş gittiğini gör. <a href="index.html#nested">Simülatörde aç →</a></div></div>
 <div class="panel scroll"><table><tr><th>Outer fold</th><th>Manual pick</th><th class="n">Outer AP</th><th>Random pick</th><th class="n">Outer AP</th><th class="n">LogReg</th></tr>
 <tr><td>1</td><td>M3</td><td class="n">0,402</td><td>R6</td><td class="n">0,395</td><td class="n">0,408</td></tr>
 <tr><td>2</td><td>M1</td><td class="n">0,473</td><td>R2</td><td class="n">0,479</td><td class="n">0,469</td></tr>
@@ -171,7 +184,7 @@ footer{color:var(--mute);font-size:14px}
 <div><h2><span class="stepno">7</span> Hold-out test ve decision threshold</h2>
 <p>Bütün kararlar bittikten sonra R6, development set'in tamamında üç farklı seed ile eğitildi. Etiket sütunu olmayan test tahminleri <b>lock commit</b> (kilit commit'i) ile GitHub'a yazıldı; kod etiketleri ancak bu commit doğrulandıktan sonra okur. Bu, deneyin zaman sırasını belgeler.</p>
 <p>Model bir <b>probability</b> (olasılık) verir. Sınıf kararı bu olasılığı <b>decision threshold</b> (karar eşiği) ile karşılaştırarak çıkar; ödevde threshold 0,50'de sabit.</p>
-<div class="try"><b>Simülatörde dene:</b> Threshold'u 0,20'ye indir. Sensitivity (duyarlılık) yükselir, precision (kesinlik) düşer: bu <b>trade-off</b>'tur (ödünleşim). AP ve ROC-AUC değişmez, çünkü threshold'dan bağımsızdır. Unutma: test kümesinde threshold seçmek yasak; bu yalnızca öğrenmek için.</div></div>
+<div class="try"><b>Simülatörde dene:</b> Threshold'u 0,20'ye indir. Sensitivity (duyarlılık) yükselir, precision (kesinlik) düşer: bu <b>trade-off</b>'tur (ödünleşim). AP ve ROC-AUC değişmez, çünkü threshold'dan bağımsızdır. Unutma: test kümesinde threshold seçmek yasak; bu yalnızca öğrenmek için. <a href="index.html#test">Simülatörde aç →</a></div></div>
 <div class="panel"><h3 style="margin-top:0">R6, threshold 0,50, 820 test satırı</h3>
 <div class="cm"><div class="h"></div><div class="h">Predicted: no</div><div class="h">Predicted: yes</div><div class="h" style="text-align:right">Actual: no</div><div class="c">717<small>TN</small></div><div class="c" style="border-color:var(--pink)">13<small>FP</small></div><div class="h" style="text-align:right">Actual: yes</div><div class="c" style="border-color:var(--pink)">74<small>FN</small></div><div class="c" style="border-color:var(--sky)">16<small>TP</small></div></div>
 <div class="scroll" style="margin-top:12px"><table><tr><th>Metric</th><th>Formula</th><th class="n">R6</th></tr>
@@ -188,7 +201,7 @@ footer{color:var(--mute);font-size:14px}
 <div><h2><span class="stepno">8</span> Bootstrap confidence interval</h2>
 <p>Tek bir test skoru, o 820 satırın şansına bağlıdır. <b>Bootstrap</b>, test satırlarını <b>sampling with replacement</b> (yerine koyarak örnekleme) ile 1.000 kez yeniden çeker ve metriği her seferinde hesaplar. Dağılımın %2,5 ve %97,5 noktaları <b>95% percentile CI</b>'ı (güven aralığı) verir.</p>
 <p>Aralık geniş, çünkü testte yalnız 90 positive var. 0,317–0,516 aralığı outer CV ortalamasını (0,428) da içine alıyor: test sonucu CV ile tutarlı.</p>
-<div class="try"><b>Simülatörde dene:</b> B'yi 200'den 2000'e çıkar. Aralığın sınırları biraz oynar ama genişliği değişmez; genişliği belirleyen test kümesinin büyüklüğüdür, tekrar sayısı değil.</div>
+<div class="try"><b>Simülatörde dene:</b> B'yi 200'den 2000'e çıkar. Aralığın sınırları biraz oynar ama genişliği değişmez; genişliği belirleyen test kümesinin büyüklüğüdür, tekrar sayısı değil. <a href="index.html#bootstrap">Simülatörde aç →</a></div>
 <div class="res"><b>Seed stability (seed kararlılığı):</b> Üç weight-init seed'in test AP'si 0,408, 0,413 ve 0,413. Seed etkisi fold'lar arası farkın çok altında.</div></div>
 <div class="panel"><h3 style="margin-top:0">Test AP ve belirsizliği</h3><div class="fig s" id="ci"></div><p class="num" style="margin-top:8px">Test AP (R6) çizgisi bootstrap 95% CI'dır. Outer CV çizgileri ± SD'dir ve CI değildir; yalnız yan yana koymak için gösterildi.</p></div>
 </div></section>
@@ -205,7 +218,7 @@ footer{color:var(--mute);font-size:14px}
 </tbody></table></div>
 </div></section>
 
-<footer class="band"><div class="wrap">Bütün sayılar barisaykent-spec/yapay_sinir_aglari_projesi deposunun <code>results/</code> klasöründen alınmıştır. Etkileşimli sürüm: <a href="https://claude.ai/artifact/8WCJAVQdAhNGajbsf5wHro">MLP Deney Simülatörü</a>. Veri: Moro, Rita ve Cortez (2014), UCI Bank Marketing, doi:10.24432/C5K306.</div></footer>
+<footer class="band"><div class="wrap">Bütün sayılar barisaykent-spec/yapay_sinir_aglari_projesi deposunun <code>results/</code> klasöründen alınmıştır. Etkileşimli sürüm: <a href="index.html">MLP Deney Simülatörü</a>. Veri: Moro, Rita ve Cortez (2014), UCI Bank Marketing, doi:10.24432/C5K306.</div></footer>
 
 <script>
 {
@@ -258,3 +271,6 @@ rows.forEach((r,i)=>{const cy=14+i*rh+rh/2;g+=`<text x="${m.l-10}" y="${cy+4}" t
 g+=`<text x="${W-m.r}" y="${H-10}" text-anchor="end">AP</text>`;return g});
 }
 </script>
+
+</body>
+</html>
