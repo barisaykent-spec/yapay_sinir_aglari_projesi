@@ -19,6 +19,8 @@ Değerlerin kaynağı: `results/outer_cv_summary.csv`, `results/test_metrics.csv
 
 ## Etkileşimli simülatör
 
+🔗 Çevrimiçi sürüm (kurulum gerektirmez): https://claude.ai/artifact/8WCJAVQdAhNGajbsf5wHro
+
 `docs/simulator/` süreci gerçek veri ve sonuçlarla adım adım oynatan bir HTML sayfasıdır: veri ve bölme, seed türetme, ön işleme (ölçekleyici ve kırpma), eğitim eğrileri ve erken durdurma, seçim kuralı, nested CV, test eşiği ve bootstrap. Sayfa `data.json`'ı okuduğu için dosyayı çift tıklayarak değil, yerel bir sunucuyla açın:
 
 ```bash

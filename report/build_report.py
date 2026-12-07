@@ -31,6 +31,8 @@ AUTHOR = "Barış Refik Aykent"
 STUDENT_NO = "244329058"
 COURSE = "Yapay Sinir Ağları — Yüksek Lisans Ara Sınav Projesi"
 REPO = "https://github.com/barisaykent-spec/yapay_sinir_aglari_projesi"
+SIM = "https://claude.ai/artifact/8WCJAVQdAhNGajbsf5wHro"
+SIM_SRC = f"{REPO}/tree/main/docs/simulator"
 
 
 # ---------------------------------------------------------------- veri
@@ -154,6 +156,31 @@ def P(text, bold_prefix=None, align=WD_ALIGN_PARAGRAPH.JUSTIFY, size=None, itali
     r.italic = italic
     if size:
         r.font.size = Pt(size)
+    return p
+
+
+def add_link(p, text, url, size=None):
+    """Paragrafa tıklanabilir (mavi, altı çizili) bir bağlantı ekler."""
+    rid = p.part.relate_to(url, "http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink",
+                           is_external=True)
+    h = OxmlElement("w:hyperlink")
+    h.set(qn("r:id"), rid)
+    r = OxmlElement("w:r")
+    rpr = OxmlElement("w:rPr")
+    c = OxmlElement("w:color"); c.set(qn("w:val"), "1F5FBF"); rpr.append(c)
+    u = OxmlElement("w:u"); u.set(qn("w:val"), "single"); rpr.append(u)
+    if size:
+        sz = OxmlElement("w:sz"); sz.set(qn("w:val"), str(int(size * 2))); rpr.append(sz)
+    r.append(rpr)
+    t = OxmlElement("w:t"); t.text = text; t.set(qn("xml:space"), "preserve"); r.append(t)
+    h.append(r)
+    p._p.append(h)
+    return p
+
+
+def link_line(label_text, url, align=WD_ALIGN_PARAGRAPH.LEFT, size=None):
+    p = P(label_text, align=align, size=size)
+    add_link(p, url, url, size=size)
     return p
 
 
@@ -323,8 +350,10 @@ P("Teknik Rapor", align=WD_ALIGN_PARAGRAPH.CENTER, size=13)
 for _ in range(3):
     doc.add_paragraph()
 for line in (AUTHOR, f"Öğrenci no: {STUDENT_NO}", COURSE, "Aralık 2026", "",
-             f"Temel seed = 29058 + 2026 = {SEEDS['python']}", f"GitHub: {REPO}"):
+             f"Temel seed = 29058 + 2026 = {SEEDS['python']}"):
     P(line, align=WD_ALIGN_PARAGRAPH.CENTER, size=11.5)
+link_line("GitHub: ", REPO, align=WD_ALIGN_PARAGRAPH.CENTER, size=11.5)
+link_line("Etkileşimli simülatör: ", SIM, align=WD_ALIGN_PARAGRAPH.CENTER, size=11.5)
 page_break()
 
 # ---------------------------------------------------------------- 1. Özet
@@ -683,6 +712,14 @@ P(f"Sızıntısız kat içi ön işleme, aynı katları kullanan iki ayrı arama
   f"zamanlayıcısı, LR'yi çoğunlukla en iyi epoch'tan sonra düşürdüğü için sonuçları neredeyse hiç değiştirmemiştir. Uygulamada, yorumlanabilirliği ve eşdeğer başarısı "
   f"nedeniyle doğrusal model güçlü bir aday olarak kalmaktadır; MLP'nin avantajı için daha büyük veri veya zamana "
   f"göre doğrulama gereklidir.")
+P("Kod, notebook'lar, konfigürasyonlar ve tüm sonuç dosyaları GitHub deposundadır. Etkileşimli simülatör, bu "
+  "çalışmadaki süreci (veri bölme, seed türetme, kat içi ön işleme, erken durdurma, nested CV seçimi, test ve "
+  "bootstrap) gerçek sonuç dosyalarıyla adım adım gösterir; kaynak kodu depodaki docs/simulator klasöründedir ve "
+  "README'deki komutla yerelde de açılabilir. Simülatördeki eşik denemesi yalnızca öğretim amaçlıdır; raporlanan "
+  "tüm sonuçlarda eşik 0,50'de sabittir.")
+link_line("GitHub deposu: ", REPO)
+link_line("Etkileşimli simülatör: ", SIM)
+link_line("Simülatörün kaynak kodu: ", SIM_SRC)
 H("Kaynakça")
 for ref in ["Moro, S., Rita, P. ve Cortez, P. (2014). Bank Marketing [Veri seti]. UCI Machine Learning Repository. https://doi.org/10.24432/C5K306",
             "Moro, S., Cortez, P. ve Rita, P. (2014). A data-driven approach to predict the success of bank telemarketing. Decision Support Systems, 62, 22–31.",
@@ -716,7 +753,8 @@ table("warn", "Uyarı veren eğitimler (training_warnings.csv, final_selection_i
 P(f"Donanım ve yazılım: {env['platform']}, {env['cpu_count']} CPU çekirdeği (GPU kullanılmadı; PyTorch {env['torch_threads']} "
   f"iş parçacığı), Python {env['python']}, PyTorch {env['torch']}, scikit-learn {env['sklearn']}, pandas {env['pandas']}, "
   f"NumPy {env['numpy']}. 108 iç CV eğitiminin toplam saf eğitim süresi {f(total_train,1)} sn'dir. Kod, notebook'lar, "
-  f"aday konfigürasyonları, tüm CSV/JSON sonuçları ve şekiller {REPO} adresindedir; çalıştırma sırası README.md'de verilmiştir.")
+  f"aday konfigürasyonları, tüm CSV/JSON sonuçları ve şekiller {REPO} adresindedir; çalıştırma sırası README.md'de verilmiştir. "
+  f"Etkileşimli simülatör: {SIM}.")
 
 add_page_numbers()
 OUT.parent.mkdir(exist_ok=True)
